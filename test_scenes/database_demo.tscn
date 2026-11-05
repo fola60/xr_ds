@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://test_scenes/database_demo.gd" id="1_demo"]
+[ext_resource type="Script" path="res://requests/sky_spawner.gd" id="2_sky"]
+[ext_resource type="PackedScene" path="res://devices/load_balancer.tscn" id="3_lb"]
+[ext_resource type="PackedScene" path="res://devices/server.tscn" id="4_srv"]
+[ext_resource type="PackedScene" path="res://devices/database.tscn" id="5_db"]
+[ext_resource type="PackedScene" uid="uid://svgr0yw61vs5" path="res://ui/sla.tscn" id="6_sla"]
+[ext_resource type="PackedScene" path="res://player/desktop_player.tscn" id="7_player"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+size = Vector2(30, 30)
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.32, 0.34, 0.36, 1)
+
+[node name="DatabaseDemo" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_floor")
+surface_material_override/0 = SubResource("Mat_floor")
+
+[node name="DesktopPlayer" parent="." instance=ExtResource("7_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 6.5)
+
+[node name="LoadBalancer" parent="." node_paths=PackedStringArray("downstream") instance=ExtResource("3_lb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.5, 0.6)
+downstream = [NodePath("../ServerA"), NodePath("../ServerB")]
+
+[node name="ServerA" parent="." instance=ExtResource("4_srv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.5, -1.2)
+server_name = "Server A"
+starts_with_data = true
+
+[node name="ServerB" parent="." instance=ExtResource("4_srv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.5, 1.1)
+server_name = "Server B (new)"
+color = Color(0.4, 0.9, 0.4, 1)
+
+[node name="Database" parent="." instance=ExtResource("5_db")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0.5, -0.6)
+
+[node name="SkySpawner" type="Node3D" parent="." node_paths=PackedStringArray("source")]
+script = ExtResource("2_sky")
+source = NodePath("../LoadBalancer")
+rate = 1.5
+get_share = 0.7
+
+[node name="SLA" parent="." instance=ExtResource("6_sla")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.2, -2)
+
+[node name="Hint" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3.4, -1.5)
+pixel_size = 0.004
+billboard = 1
+font_size = 32
+outline_size = 8

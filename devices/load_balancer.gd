@@ -22,6 +22,7 @@ func _ready() -> void:
 
 
 func receive(request: Request) -> void:
+	in_flight -= 1
 	var to := _pick()
 	if to == null:
 		dropped += 1
@@ -34,7 +35,7 @@ func receive(request: Request) -> void:
 
 
 func _pick() -> Device:
-	# Skip empty or deleted entries, so a broken reference can't swallow traffic.
+	# Skip empty or deleted entries
 	var targets: Array[Device] = []
 	for d in downstream:
 		if is_instance_valid(d):

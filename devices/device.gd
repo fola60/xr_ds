@@ -1,13 +1,14 @@
 class_name Device
 extends Node3D
-## Base class for anything requests can be sent to: servers, load balancers, later databases.
-## Devices connect to the devices they forward requests to (their downstream).
-## For now connections are set in the inspector or with connect_to(); cables will call these later.
+## Base class for anything requests can be sent to
+## Devices connect to the devices they forward requests to.
 
 signal connections_changed
 signal request_dropped(device: Device, payload: Dictionary)
 
 @export var downstream: Array[Device] = [] ## Devices this one can forward requests to.
+
+var in_flight := 0 ## Requests sent here that haven't arrived yet.
 
 
 func _enter_tree() -> void:
@@ -35,6 +36,6 @@ func receive(request: Request) -> void:
 ## Sends a request to a device. It travels there from wherever it is now.
 ## Static so non-devices (like the client) can use it too: Device.send(req, server).
 static func send(request: Request, to: Device) -> void:
+	request.resume() # In case it was parked in a queue.
 	request.target = to
-	if to is Server:
-		to.in_flight += 1
+	to.in_flight += 1

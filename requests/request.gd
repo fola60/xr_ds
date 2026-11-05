@@ -4,16 +4,20 @@ extends Area3D
 ## When a server finishes it, the same object becomes the response and flies back the way
 ## it came (through every device it passed) to where it appeared in the sky.
 ##
-## Looks: GETs are blue spheres, POSTs orange cubes. Size shows which way the data goes:
+## GETs are blue spheres, POSTs orange cubes. Size shows which way the data goes
 ## a GET is small going in and large coming back; a POST is large going in, a small ack back.
+## A failed request comes back as a red error response.
 
 signal response_returned(payload: Dictionary) ## Reached the sky; the round trip is complete.
+
+const KEY_COUNT := 10 ## How many different keys (users) exist.
 
 const LOOKS := {
 	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.16, "shape": "sphere"},
 	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.24, "shape": "box"},
 	"GET_response": {"color": Color(0.6, 0.85, 1.0), "size": 0.26, "shape": "sphere"},
 	"POST_response": {"color": Color(1.0, 0.8, 0.5), "size": 0.12, "shape": "box"},
+	"error_response": {"color": Color(1.0, 0.15, 0.15), "size": 0.2, "shape": "sphere"},
 }
 
 static var _meshes := {} ## Built once per look and shared by every request.
@@ -57,8 +61,17 @@ func park() -> void:
 	set_process(false)
 
 
+## Shows it and lets it move again after waiting in a queue.
+func resume() -> void:
+	visible = true
+	set_process(true)
+
+
 ## Turns it into the response and starts it back along the path it came.
-func respond() -> void:
+## An error response means the request failed
+func respond(error := false) -> void:
+	if error:
+		payload["error"] = true
 	is_response = true
 	visible = true
 	set_process(true)
@@ -104,6 +117,8 @@ func _move_toward(point: Vector3, delta: float) -> bool:
 
 func _apply_look() -> void:
 	var key: String = payload.get("type", "GET") + ("_response" if is_response else "")
+	if payload.get("error", false):
+		key = "error_response"
 	if key not in _meshes:
 		_build_look(key)
 	$MeshInstance3D.mesh = _meshes[key]

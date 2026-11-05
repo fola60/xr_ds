@@ -50,7 +50,7 @@ func _spawn() -> void:
 	if source == null:
 		return
 	var req: Request = request_scene.instantiate()
-	req.payload = {"id": spawned, "type": "GET" if randf() < get_share else "POST"}
+	req.payload = {"id": spawned, "type": "GET" if randf() < get_share else "POST", "key": randi() % Request.KEY_COUNT}
 	spawned += 1
 	add_child(req)
 	var angle := randf() * TAU

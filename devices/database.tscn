@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://devices/database.gd" id="1_db"]
+[ext_resource type="PackedScene" path="res://devices/models/database_model.tscn" id="2_model"]
+
+[node name="Database" type="Node3D"]
+script = ExtResource("1_db")
+
+[node name="Discs" parent="." instance=ExtResource("2_model")]
+
+[node name="Label3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+billboard = 1
+font_size = 28
+outline_size = 8

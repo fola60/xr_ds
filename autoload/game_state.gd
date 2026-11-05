@@ -80,6 +80,9 @@ func _on_node_added(node: Node) -> void:
 
 ## Paid when the response reaches the sky, using the latency measured inside the system.
 func _on_response_returned(payload: Dictionary) -> void:
+	if payload.get("error", false):
+		latency_samples.append(Vector2(_now(), INF)) # A failed request counts like a dropped one.
+		return
 	var latency := float(payload.get("finished_at", _now())) - float(payload.get("sent_at", _now()))
 	latency_samples.append(Vector2(_now(), latency))
 	var pay := _pay_for(latency)

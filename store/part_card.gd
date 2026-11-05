@@ -25,6 +25,12 @@ func install_into(server: Server) -> void:
 
 func _refresh() -> void:
 	$Label3D.text = part.display_name if part else "?"
+	# Show the real part: a CPU with its heatsink and core lights, or one RAM stick per GB.
+	var holder: Node3D = $Model
+	for child in holder.get_children():
+		child.queue_free()
+	if part:
+		holder.add_child(PartVisuals.part_model(part))
 
 
 func _nearest_server() -> Server:

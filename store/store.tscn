@@ -2,18 +2,13 @@
 
 [ext_resource type="Script" path="res://store/store.gd" id="1_store"]
 [ext_resource type="Script" path="res://store/shop_item.gd" id="2_shopitem"]
+[ext_resource type="Resource" path="res://store/items/database.tres" id="9_item"]
 [ext_resource type="Resource" path="res://store/items/server.tres" id="3_item"]
 [ext_resource type="Resource" path="res://store/items/load_balancer.tres" id="4_item"]
 [ext_resource type="Resource" path="res://store/items/cpu_1core_2ghz.tres" id="5_item"]
 [ext_resource type="Resource" path="res://store/items/cpu_2core_2ghz.tres" id="6_item"]
 [ext_resource type="Resource" path="res://store/items/ram_2gb.tres" id="7_item"]
 [ext_resource type="Resource" path="res://store/items/ram_4gb.tres" id="8_item"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_wall"]
-size = Vector3(3.2, 1.4, 0.08)
-
-[sub_resource type="StandardMaterial3D" id="Mat_wall"]
-albedo_color = Color(0.2, 0.22, 0.26, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_pad"]
 top_radius = 0.85
@@ -35,12 +30,10 @@ albedo_color = Color(0.35, 0.35, 0.35, 1)
 
 [node name="Store" type="Node3D"]
 script = ExtResource("1_store")
-catalog = Array[ExtResource("2_shopitem")]([ExtResource("3_item"), ExtResource("4_item"), ExtResource("5_item"), ExtResource("6_item"), ExtResource("7_item"), ExtResource("8_item")])
+catalog = Array[ExtResource("2_shopitem")]([ExtResource("3_item"), ExtResource("4_item"), ExtResource("9_item"), ExtResource("5_item"), ExtResource("6_item"), ExtResource("7_item"), ExtResource("8_item")])
 
-[node name="Wall" type="MeshInstance3D" parent="."]
+[node name="Wall" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-mesh = SubResource("BoxMesh_wall")
-surface_material_override/0 = SubResource("Mat_wall")
 
 [node name="Header" type="Label3D" parent="Wall"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0.05)

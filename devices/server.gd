@@ -10,9 +10,10 @@ const WORK_PER_REQUEST := 0.4 ## Seconds one request takes on a 1 GHz core.
 const QUEUE_PER_GB := 8 ## Queue slots per GB of RAM.
 
 @export var server_name := "Server"
-@export var color := Color(0.3, 0.7, 1.0)
+@export var color := Color(0.3, 0.7, 1.0) ## The stripe on the front panel.
 @export var cpu: CPUPart = preload("res://parts/cpu_1core_1ghz.tres")
 @export var ram: RAMPart = preload("res://parts/ram_1gb.tres")
+@export var starts_with_data := false ## True for the original server, which already holds every key.
 
 var process_time: float: ## Seconds to handle one request, from the CPU clock.
 	get: return WORK_PER_REQUEST / cpu.clock_ghz
@@ -20,24 +21,43 @@ var max_queue: int: ## Requests that can wait before new ones are dropped, from 
 	get: return ram.gb * QUEUE_PER_GB
 
 var alive := true
-var in_flight := 0 ## Requests sent here that haven't arrived yet.
+var stored_keys := {} ## Keys this server holds locally (used only without a database).
+var errors := 0
 var queue: Array[Request] = [] ## Waiting for a free core (parked: hidden and still).
 var handled := 0
 var dropped := 0
 
 var _working: Array[Dictionary] = [] ## Being processed: {"request": Request, "left": seconds}.
-var _material := StandardMaterial3D.new()
+var _flash_left := 0.0 ## Seconds the status light stays red after a drop.
 
-@onready var _mesh: MeshInstance3D = $MeshInstance3D
+# The model shows the server's state: one RAM stick per GB, a heatsink for the CPU's speed,
+# a light per core (lit while busy), 8 queue lights per GB (lit as requests wait, green to red)
+# and a status light (green, red when down or dropping).
+@onready var _model: Node3D = $Model
 @onready var _label: Label3D = $Label3D
+@onready var _core_lights: Array[Node3D] = _find_all("CoreLight%d", 2)
+@onready var _queue_leds: Array[Node3D] = _find_all("QueueLed%d", 32)
+@onready var _status_led: MeshInstance3D = _model.find_child("StatusLed", true, false)
 
 
 func _ready() -> void:
-	_mesh.material_override = _material
+	connections_changed.connect(_refresh)
+	if starts_with_data:
+		for key in Request.KEY_COUNT:
+			stored_keys[key] = true
+	var stripe_mat := StandardMaterial3D.new()
+	stripe_mat.albedo_color = color
+	stripe_mat.emission_enabled = true
+	stripe_mat.emission = color * 0.5
+	(_model.find_child("Stripe", true, false) as MeshInstance3D).material_override = stripe_mat
 	_refresh()
 
 
 func _process(delta: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			_refresh()
 	if not alive:
 		return
 	var changed := false
@@ -51,13 +71,13 @@ func _process(delta: float) -> void:
 			_working.remove_at(i)
 			handled += 1
 			request_handled.emit(self, req.payload)
-			req.respond() # It flies back as the response; GameState pays when it reaches the sky.
+			_finish(req)
 			changed = true
 	if changed:
 		_refresh()
 
 
-## Swaps in a new part and returns the one it replaced (for the player's hand or the bin).
+## Swaps in a new part and returns the one it replaced 
 func install(part: ServerPart) -> ServerPart:
 	var old: ServerPart = null
 	if part is CPUPart:
@@ -77,7 +97,7 @@ func parts_upkeep() -> int:
 	return cpu.upkeep + ram.upkeep
 
 
-## Outstanding work: on the way here, waiting, and being processed.
+## Outstanding work
 func current_load() -> int:
 	return in_flight + queue.size() + _working.size()
 
@@ -105,6 +125,34 @@ func receive(req: Request) -> void:
 	_refresh()
 
 
+## After the CPU work: hand it to the database, or answer from local data.
+## response flies back 
+func _finish(req: Request) -> void:
+	var db := database()
+	if db:
+		Device.send(req, db)
+		return
+	var key = req.payload.get("key")
+	if key == null: # Test traffic with no data attached.
+		req.respond()
+	elif req.payload.get("type") == "POST":
+		stored_keys[key] = true
+		req.respond()
+	elif key in stored_keys:
+		req.respond()
+	else:
+		errors += 1
+		req.respond(true) # This server never saw that data.
+
+
+## The database this server is connected to, if any.
+func database() -> Database:
+	for d in downstream:
+		if is_instance_valid(d) and d is Database:
+			return d
+	return null
+
+
 func _drop(req: Request) -> void:
 	dropped += 1
 	request_dropped.emit(self, req.payload)
@@ -112,20 +160,41 @@ func _drop(req: Request) -> void:
 
 
 func _refresh() -> void:
-	if alive:
-		# Get brighter as the queue fills up.
-		_material.albedo_color = color.lerp(Color.WHITE, float(queue.size()) / max_queue * 0.6)
-	else:
-		_material.albedo_color = Color(0.15, 0.15, 0.15)
-	_label.text = "%s%s\n%d-core %.1f GHz, %d GB\nqueue %d/%d   working %d/%d\nhandled %d   dropped %d" % [
+	PartVisuals.show_cpu(_model, cpu)
+	PartVisuals.show_ram(_model, ram)
+	for i in _core_lights.size():
+		_set_led(_core_lights[i], PartVisuals.GREEN if alive and i < _working.size() else PartVisuals.OFF)
+
+	# Queue lights: as many as the queue holds, lit as it fills, colour by how full.
+	var fill := float(queue.size()) / max_queue
+	var lit_color := PartVisuals.GREEN if fill < 0.5 else (PartVisuals.AMBER if fill < 0.85 else PartVisuals.RED)
+	for i in _queue_leds.size():
+		_queue_leds[i].visible = i < max_queue
+		_set_led(_queue_leds[i], lit_color if i < queue.size() else PartVisuals.OFF)
+
+	var status_ok := alive and _flash_left <= 0.0
+	_set_led(_status_led, PartVisuals.GREEN if status_ok else PartVisuals.RED)
+
+	var data := "data: database" if database() else "data: %d/%d keys local" % [stored_keys.size(), Request.KEY_COUNT]
+	_label.text = "%s%s\n%d-core %.1f GHz, %d GB\nqueue %d/%d   working %d/%d\nhandled %d   dropped %d   errors %d\n%s" % [
 		server_name, "" if alive else "  (DOWN)",
 		cpu.cores, cpu.clock_ghz, ram.gb,
-		queue.size(), max_queue, _working.size(), cpu.cores, handled, dropped,
+		queue.size(), max_queue, _working.size(), cpu.cores, handled, dropped, errors, data,
 	]
 
 
 func _flash_dropped() -> void:
-	_material.albedo_color = Color.RED
-	var tween := create_tween()
-	tween.tween_interval(0.1)
-	tween.tween_callback(_refresh)
+	_flash_left = 0.15
+	_refresh()
+
+
+func _set_led(node: Node3D, color: Color) -> void:
+	(node as MeshInstance3D).material_override = PartVisuals.led(color)
+
+
+## Finds numbered pieces of the model, e.g. RamStick1..4.
+func _find_all(pattern: String, count: int) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	for i in count:
+		found.append(_model.find_child(pattern % (i + 1), true, false))
+	return found
