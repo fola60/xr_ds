@@ -2,7 +2,13 @@
 
 [ext_resource type="Script" path="res://devices/server.gd" id="1_srv"]
 [ext_resource type="PackedScene" path="res://devices/models/server.glb" id="2_model"]
+[ext_resource type="Script" path="res://interaction/part_slot.gd" id="3_slot"]
 
+[sub_resource type="BoxShape3D" id="Shape_body"]
+size = Vector3(0.8, 0.4, 0.83)
+
+[sub_resource type="BoxShape3D" id="Shape_slot"]
+size = Vector3(0.95, 0.65, 1.0)
 
 [node name="Server" type="Node3D"]
 script = ExtResource("1_srv")
@@ -12,6 +18,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
 [node name="Label3D" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+pixel_size = 0.0025
 billboard = 1
-font_size = 28
+font_size = 32
 outline_size = 8
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+shape = SubResource("Shape_body")
+
+[node name="PartSlot" type="Area3D" parent="."]
+monitoring = false
+script = ExtResource("3_slot")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PartSlot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+shape = SubResource("Shape_slot")

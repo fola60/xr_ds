@@ -1,0 +1,67 @@
+class_name DesktopHolder
+extends Holder
+
+const REACH := 30.0
+const HOLD_OFFSET := Vector3(0.25, -0.2, -0.7)
+const DROP_LIFT := 0.12
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if held == null:
+		var hit := _point(get_viewport().get_mouse_position())
+		if hit and hit.collider is PressableSurface:
+			hit.collider.hover(hit.position)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	var hit := _point(event.position)
+	if held:
+		if hit:
+			held.global_position = hit.position + hit.normal * DROP_LIFT
+		drop()
+	elif hit and hit.collider is PressableSurface:
+		hit.collider.press(hit.position)
+	elif hit:
+		try_grab(hit.collider)
+	get_viewport().set_input_as_handled()
+
+
+func _hold_transform() -> Transform3D:
+	return global_transform.translated_local(HOLD_OFFSET)
+
+
+func _find_target() -> DropTarget:
+	var hit := _point(get_viewport().get_mouse_position())
+	if hit.is_empty():
+		return null
+	if hit.collider is DropTarget and hit.collider.responds_to(held):
+		return hit.collider
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = hit.position + hit.normal * 0.02
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	for found in get_world_3d().direct_space_state.intersect_point(query, 8):
+		if found.collider is DropTarget and found.collider.responds_to(held):
+			return found.collider
+	return null
+
+
+func _point(screen_pos: Vector2) -> Dictionary:
+	var camera: Camera3D = get_parent()
+	var from := camera.project_ray_origin(screen_pos)
+	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(screen_pos) * REACH)
+	query.collide_with_areas = true
+	var exclude: Array[RID] = []
+	if held:
+		exclude.append(held.get_rid())
+	var space := get_world_3d().direct_space_state
+	while true:
+		query.exclude = exclude
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or not hit.collider is Request:
+			return hit
+		exclude.append(hit.rid)
+	return {}

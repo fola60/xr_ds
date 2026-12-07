@@ -34,6 +34,19 @@ func receive(request: Request) -> void:
 	_refresh()
 
 
+func display_name() -> String:
+	return "Load Balancer"
+
+
+func panel_settings() -> Array[DeviceSetting]:
+	return [DeviceSetting.choice([&"round_robin", &"least_connections"], func() -> int: return strategy, _set_strategy)]
+
+
+func _set_strategy(index: int) -> void:
+	strategy = index as Strategy
+	_refresh()
+
+
 func _pick() -> Device:
 	# Skip empty or deleted entries
 	var targets: Array[Device] = []

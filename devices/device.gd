@@ -27,6 +27,18 @@ func disconnect_from(other: Device) -> void:
 		connections_changed.emit()
 
 
+func display_name() -> String:
+	return String(name)
+
+
+func panel_settings() -> Array[DeviceSetting]:
+	return []
+
+
+func entry_point(_request: Request) -> Vector3:
+	return global_position
+
+
 ## Called by a request when it arrives. Subclasses decide what happens to it.
 func receive(request: Request) -> void:
 	push_error("%s can't handle requests" % name)

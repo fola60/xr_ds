@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://requests/sky_spawner.gd" id="1_sky"]
+[ext_resource type="PackedScene" path="res://requests/user_door.tscn" id="1_sky"]
 [ext_resource type="PackedScene" path="res://devices/server.tscn" id="2_srv"]
 [ext_resource type="PackedScene" uid="uid://svgr0yw61vs5" path="res://ui/sla.tscn" id="3_sla"]
 
@@ -16,8 +16,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 4.2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 starts_with_data = true
 
-[node name="SkySpawner" type="Node3D" parent="." node_paths=PackedStringArray("source")]
-script = ExtResource("1_sky")
+[node name="Users" parent="." node_paths=PackedStringArray("source") instance=ExtResource("1_sky")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
 source = NodePath("../Server")
 rate = 1.5
 get_share = 0.6

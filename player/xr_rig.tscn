@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/xr_rig.gd" id="1_rig"]
+[ext_resource type="Script" path="res://player/xr_hand.gd" id="2_hand"]
+
+[sub_resource type="SphereShape3D" id="Shape_reach"]
+radius = 0.1
+
+[sub_resource type="SphereMesh" id="Mesh_dot"]
+radius = 0.015
+height = 0.03
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_dot"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.5, 0.85, 1, 0.6)
+
+[node name="XRRig" type="XROrigin3D"]
+script = ExtResource("1_rig")
+
+[node name="XRCamera3D" type="XRCamera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="LeftController" type="XRController3D" parent="."]
+tracker = &"left_hand"
+pose = &"grip"
+
+[node name="XRHand" type="Node3D" parent="LeftController" node_paths=PackedStringArray("aim")]
+script = ExtResource("2_hand")
+aim = NodePath("../../LeftAim")
+
+[node name="GrabArea" type="Area3D" parent="LeftController/XRHand"]
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="LeftController/XRHand/GrabArea"]
+shape = SubResource("Shape_reach")
+
+[node name="Dot" type="MeshInstance3D" parent="LeftController/XRHand"]
+mesh = SubResource("Mesh_dot")
+surface_material_override/0 = SubResource("Mat_dot")
+
+[node name="RightController" type="XRController3D" parent="."]
+tracker = &"right_hand"
+pose = &"grip"
+
+[node name="XRHand" type="Node3D" parent="RightController" node_paths=PackedStringArray("aim")]
+script = ExtResource("2_hand")
+aim = NodePath("../../RightAim")
+
+[node name="GrabArea" type="Area3D" parent="RightController/XRHand"]
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RightController/XRHand/GrabArea"]
+shape = SubResource("Shape_reach")
+
+[node name="Dot" type="MeshInstance3D" parent="RightController/XRHand"]
+mesh = SubResource("Mesh_dot")
+surface_material_override/0 = SubResource("Mat_dot")
+
+[node name="LeftAim" type="XRController3D" parent="."]
+tracker = &"left_hand"
+pose = &"aim"
+
+[node name="RightAim" type="XRController3D" parent="."]
+tracker = &"right_hand"
+pose = &"aim"

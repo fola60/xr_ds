@@ -1,3 +1,10 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+/build/
+*.apk
+
+# Third-party addons copied from skooter500/hands (not tracked)
+/addons/godot-xr-tools/
+/addons/hand_pose_detector/
+/addons/debug_draw_3d/

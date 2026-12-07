@@ -1,8 +1,6 @@
 extends Node3D
 ## Desktop stand-in for the XR player, for testing without a headset.
-## WASD to move, Q/E or the left/right arrows to turn, hold Shift to move faster,
-## and hold the right mouse button to look around. The cursor stays free so you
-## can still click the store and part cards.
+## WASD to move, Q/E or the left/right arrows to turn, hold Shift to move faster.
 
 @export var speed := 3.0 ## Metres per second.
 @export var sprint_multiplier := 2.0
@@ -10,6 +8,10 @@ extends Node3D
 @export var mouse_sensitivity := 0.25 ## Degrees per pixel while holding the right mouse button.
 
 @onready var _camera: Camera3D = $Camera3D
+
+
+func get_head() -> Node3D:
+	return $Camera3D
 
 
 func _process(delta: float) -> void:

@@ -1,23 +1,24 @@
 class_name Request
 extends Area3D
 ## One request travelling to a Device. On arrival it hands itself to the device's receive().
-## When a server finishes it, the same object becomes the response and flies back the way
-## it came (through every device it passed) to where it appeared in the sky.
+## Requests are arrows gliding along the floor; when a server finishes one it becomes a ball
+## that floats back the way it came (through every device it passed) to where it appeared.
 ##
-## GETs are blue spheres, POSTs orange cubes. Size shows which way the data goes
+## Blue is GET, orange is POST. Size shows which way the data goes:
 ## a GET is small going in and large coming back; a POST is large going in, a small ack back.
-## A failed request comes back as a red error response.
+## A failed request comes back as a red jagged ball.
 
-signal response_returned(payload: Dictionary) ## Reached the sky; the round trip is complete.
+signal response_returned(payload: Dictionary) ## Reached its origin; the round trip is complete.
 
 const KEY_COUNT := 10 ## How many different keys (users) exist.
+const LIFT := 0.9
 
 const LOOKS := {
-	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.16, "shape": "sphere"},
-	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.24, "shape": "box"},
-	"GET_response": {"color": Color(0.6, 0.85, 1.0), "size": 0.26, "shape": "sphere"},
-	"POST_response": {"color": Color(1.0, 0.8, 0.5), "size": 0.12, "shape": "box"},
-	"error_response": {"color": Color(1.0, 0.15, 0.15), "size": 0.2, "shape": "sphere"},
+	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.16, "shape": "arrow"},
+	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.26, "shape": "arrow"},
+	"GET_response": {"color": Color(0.6, 0.85, 1.0), "size": 0.26, "shape": "ball"},
+	"POST_response": {"color": Color(1.0, 0.8, 0.5), "size": 0.12, "shape": "ball"},
+	"error_response": {"color": Color(1.0, 0.15, 0.15), "size": 0.22, "shape": "jagged"},
 }
 
 static var _meshes := {} ## Built once per look and shared by every request.
@@ -31,6 +32,8 @@ var hops: Array[Device] = [] ## Every device it arrived at, in order. hops[0] is
 var is_response := false
 
 var _return_path: Array[Device] = [] ## Devices still to pass through on the way back.
+var _waiting := false
+var _wait_at := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -41,10 +44,13 @@ func _process(delta: float) -> void:
 	if is_response:
 		_process_response(delta)
 		return
+	if _waiting:
+		_move_toward(_wait_at, delta)
+		return
 	if not is_instance_valid(target):
 		queue_free()
 		return
-	if _move_toward(target.global_position, delta):
+	if _move_toward(target.entry_point(self), delta):
 		# Latency starts when the request first reaches a device (the source), not when it
 		# appears: how far it fell isn't something the player can fix.
 		if not payload.has("sent_at"):
@@ -61,8 +67,15 @@ func park() -> void:
 	set_process(false)
 
 
+func wait_at(point: Vector3) -> void:
+	resume()
+	_waiting = true
+	_wait_at = point
+
+
 ## Shows it and lets it move again after waiting in a queue.
 func resume() -> void:
+	_waiting = false
 	visible = true
 	set_process(true)
 
@@ -73,8 +86,7 @@ func respond(error := false) -> void:
 	if error:
 		payload["error"] = true
 	is_response = true
-	visible = true
-	set_process(true)
+	resume()
 	_return_path = hops.duplicate()
 	_return_path.pop_back() # The device that answered; we're already there.
 	_return_path.reverse()
@@ -106,11 +118,14 @@ func _mark_finished() -> void:
 
 ## Moves one step toward a point; returns true on arrival.
 func _move_toward(point: Vector3, delta: float) -> bool:
+	point.y = origin.y + (LIFT if is_response else 0.0)
 	var to := point - global_position
 	var step := speed * delta
 	if to.length() <= step:
 		global_position = point
 		return true
+	if not is_response:
+		look_at(point)
 	global_position += to.normalized() * step
 	return false
 
@@ -128,15 +143,18 @@ func _apply_look() -> void:
 static func _build_look(key: String) -> void:
 	var look: Dictionary = LOOKS.get(key, LOOKS["GET"])
 	var size: float = look.size
-	if look.shape == "box":
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE * size
-		_meshes[key] = box
+	if look.shape == "arrow":
+		var arrow := PrismMesh.new()
+		arrow.size = Vector3(size * 0.8, size, 0.05)
+		_meshes[key] = arrow
 	else:
-		var sphere := SphereMesh.new()
-		sphere.radius = size / 2.0
-		sphere.height = size
-		_meshes[key] = sphere
+		var ball := SphereMesh.new()
+		ball.radius = size / 2.0
+		ball.height = size
+		if look.shape == "jagged":
+			ball.radial_segments = 5
+			ball.rings = 2
+		_meshes[key] = ball
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = look.color
 	mat.emission_enabled = true

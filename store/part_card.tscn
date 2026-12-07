@@ -5,20 +5,20 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_card"]
 size = Vector3(0.22, 0.14, 0.3)
 
-[node name="PartCard" type="Node3D"]
+[node name="PartCard" type="RigidBody3D"]
+mass = 0.5
+freeze_mode = 1
 script = ExtResource("1_card")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+shape = SubResource("BoxShape3D_card")
 
 [node name="Model" type="Node3D" parent="."]
 
 [node name="Label3D" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
-pixel_size = 0.003
+pixel_size = 0.0025
 billboard = 1
 font_size = 20
 outline_size = 6
-
-[node name="ClickArea" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ClickArea"]
-shape = SubResource("BoxShape3D_card")

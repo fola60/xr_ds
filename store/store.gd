@@ -1,20 +1,17 @@
 class_name Store
 extends Node3D
-## The shop: a wall of items to buy, a delivery pad in front of it where everything bought
-## appears (devices in the middle, part cards around the edge), and a bin for selling. Each level sets which items are enabled.
-## Each item on the wall floats as its real model, slowly turning, with its name and price below.
-## For desktop testing, items on the wall can be clicked with the mouse; the XR pointer will call buy().
 
 signal purchased(item: ShopItem, thing: Node3D)
 
 const CARD_SCENE := preload("res://store/part_card.tscn")
 const COLUMNS := 4
-const BUTTON_SIZE := Vector3(0.78, 0.42, 0.04)
+const BUTTON_SIZE := Vector3(0.42, 0.36, 0.12)
+const BUTTON_GAP := 0.06
 const PREVIEW_SIZE := 0.24 ## Metres; each model is scaled so its longest side is this long.
 const PREVIEW_SPIN := 0.6 ## Radians per second.
 const LOCKED_FADE := 0.75 ## How see-through a locked item's model is.
 const SELL_BACK := 0.5 ## Fraction of the price returned when selling.
-const PAD_CLEAR_RADIUS := 0.7 ## Metres; a device closer than this blocks delivery.
+const PAD_CLEAR_RADIUS := 0.5 ## Metres; a device closer than this blocks delivery.
 const MESSAGE_TIME := 2.0
 
 const AFFORDABLE_COLOR := Color(0.45, 1.0, 0.55) ## Price text when you can buy it.
@@ -31,17 +28,15 @@ var _message_left := 0.0
 
 @onready var _items: Node3D = $Wall/Items
 @onready var _header: Label3D = $Wall/Header
-@onready var _slots: Node3D = $Pad/Slots
 @onready var _pad: Node3D = $Pad
 
 
 func _ready() -> void:
-	get_viewport().physics_object_picking = true # Lets the mouse click wall items.
 	for i in catalog.size():
 		var button := _make_button(catalog[i])
 		var col := i % COLUMNS
 		var row := i / COLUMNS
-		button.position = Vector3((col - (COLUMNS - 1) / 2.0) * (BUTTON_SIZE.x + 0.1), -row * (BUTTON_SIZE.y + 0.08), 0)
+		button.position = Vector3((col - (COLUMNS - 1) / 2.0) * (BUTTON_SIZE.x + BUTTON_GAP), -row * (BUTTON_SIZE.y + BUTTON_GAP), 0)
 		_items.add_child(button)
 
 
@@ -59,8 +54,7 @@ func _process(delta: float) -> void:
 			_show_state(item, b)
 
 
-## Buys an item if it's enabled, affordable and there's room to deliver it.
-func buy(item: ShopItem) -> bool:
+func buy(item: ShopItem, at := Vector3.ZERO) -> Node3D:
 	if item not in enabled:
 		return _fail("Locked")
 	if GameState.coins < item.get_price():
@@ -74,20 +68,16 @@ func buy(item: ShopItem) -> bool:
 		get_parent().add_child(thing)
 		thing.global_position = _pad.global_position + Vector3.UP * spawn_height
 	else:
-		var slot := _free_slot()
-		if slot == null:
-			return _fail("Pad full")
 		thing = CARD_SCENE.instantiate()
 		thing.part = item.part
-		slot.add_child(thing)
+		get_parent().add_child(thing)
+		thing.global_position = at
 
 	GameState.coins -= item.get_price()
 	purchased.emit(item, thing)
-	return true
+	return thing
 
 
-## Sells a device or part card back for part of what it cost. The bin will call this
-## when something is dropped in.
 func sell(thing: Node3D) -> void:
 	var value := 0
 	if thing is PartCard:
@@ -104,8 +94,10 @@ func sell(thing: Node3D) -> void:
 	thing.queue_free()
 
 
-func _make_button(item: ShopItem) -> Area3D:
-	var area := Area3D.new()
+func _make_button(item: ShopItem) -> ShopButton:
+	var area := ShopButton.new()
+	area.store = self
+	area.item = item
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
 	shape.shape.size = BUTTON_SIZE
@@ -113,7 +105,7 @@ func _make_button(item: ShopItem) -> Area3D:
 
 	# The model floats and turns slowly, with its name and price below.
 	var spinner := Node3D.new()
-	spinner.position = Vector3(0, 0.07, 0)
+	spinner.position = Vector3(0, 0.05, 0)
 	area.add_child(spinner)
 	var model := _preview_model(item)
 	if model:
@@ -122,12 +114,11 @@ func _make_button(item: ShopItem) -> Area3D:
 
 	var label := Label3D.new()
 	label.position = Vector3(0, -0.13, 0)
-	label.pixel_size = 0.004
-	label.font_size = 14
+	label.pixel_size = 0.0025
+	label.font_size = 20
 	label.outline_size = 4
 	area.add_child(label)
 
-	area.input_event.connect(_on_button_input.bind(item))
 	_buttons[item] = {"label": label, "spinner": spinner, "model": model, "state": ""}
 	return area
 
@@ -199,11 +190,6 @@ func _set_fade(node: Node, amount: float) -> void:
 		_set_fade(child, amount)
 
 
-func _on_button_input(_camera: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _shape: int, item: ShopItem) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		buy(item)
-
-
 func _pad_clear() -> bool:
 	for d: Node3D in get_tree().get_nodes_in_group("devices"):
 		var offset := d.global_position - _pad.global_position
@@ -213,14 +199,7 @@ func _pad_clear() -> bool:
 	return true
 
 
-func _free_slot() -> Node3D:
-	for slot: Node3D in _slots.get_children():
-		if slot.get_child_count() == 0:
-			return slot
-	return null
-
-
-func _fail(message: String) -> bool:
+func _fail(message: String) -> Node3D:
 	_message = message
 	_message_left = MESSAGE_TIME
-	return false
+	return null

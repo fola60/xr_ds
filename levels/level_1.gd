@@ -5,15 +5,22 @@ extends Node3D
 ## The fix taught is vertical scaling (a faster CPU); the level ends by showing that
 ## one machine has a ceiling, which sets up level 2 (more servers and a load balancer).
 
-enum Beat { WARM_UP, QUEUE, UPGRADE, CEILING, COMPLETE, FAILED }
+enum Beat { TOUR, WARM_UP, QUEUE, UPGRADE, CEILING, COMPLETE, FAILED }
 
+const TOUR := [
+	[^"PlayArea/SLAPanel", "Hi! This is the SLA board. It shows how long requests take to get a response. p50 represents the 50th percentile speed of requests, p99 is the 99th percentile speed. Red means it misses its target."],
+	[^"PlayArea/Users", "This door is where your requests will be arriving from. Their requests slide in along the floor as arrows, and the answers float back as balls."],
+	[^"PlayArea/Server", "This is your server. Requests line up in front of it and get processed one by one. Look at it to see how busy it is."],
+	[^"PlayArea/Store", "This is the store. Spend the coins you earn on faster parts, then drop them on the server. Sell what you don't need in the bin."],
+]
 const PROMPTS := {
-	Beat.WARM_UP: "Requests fall from the sky onto your server.\nEvery response that makes it back earns coins.",
-	Beat.QUEUE: "Traffic is rising. Watch the server's queue\nand the p99 row on the SLA board.",
-	Beat.UPGRADE: "p99 is red: some requests wait in the queue,\neven though most (p50) are still fast.\nBuy the faster CPU from the store, then install it.",
-	Beat.CEILING: "Faster CPU: each request takes half as long,\nso the queue drains. But traffic keeps growing...",
+	Beat.WARM_UP: "Here come the requests! Every answer that makes it back through the door earns coins.",
+	Beat.QUEUE: "Traffic is rising. Look at the server to see its load, and watch the p99 row on the SLA board.",
+	Beat.UPGRADE: "p99 is red: some requests wait in the queue, even though most (p50) are still fast. Grab the faster CPU from the store and drop it on the server.",
+	Beat.CEILING: "Faster CPU: each request takes half as long, so the queue drains. But traffic keeps growing...",
 }
 
+@export var tour_read_time := 3.0
 @export var warm_up_rate := 0.5 ## Requests per second at the start.
 @export var warm_up_time := 25.0
 @export var queue_rate := 2.6 ## Just over what a base server handles (2.5/s).
@@ -23,27 +30,36 @@ const PROMPTS := {
 @export var ceiling_hold := 20.0 ## Seconds after hitting the ceiling before the level completes.
 @export var p99_red_delay := 3.0 ## How long p99 must stay red before a beat reacts to it.
 
-var beat := Beat.WARM_UP
+var beat := Beat.TOUR
 
 var _time_in_beat := 0.0
 var _p99_red_for := 0.0
 var _starting_ghz := 0.0
 var _ceiling_hit := false
+var _prompt_text := ""
+var _focus: Node3D
+var _stop := -1
 
-@onready var _spawner: SkySpawner = $SkySpawner
-@onready var _server: Server = $Server
-@onready var _prompt: Label3D = $Prompt
+@onready var _spawner: UserDoor = $PlayArea/Users
+@onready var _server: Server = $PlayArea/Server
+@onready var _sla: Node3D = $PlayArea/SLAPanel
+@onready var _guide: Guide = $PlayArea/Guide
 
 
 func _ready() -> void:
+	XRMode.apply_environment($WorldEnvironment.environment, [$Floor/MeshInstance3D])
+	GameInput.quick_restart = false
+	GameInput.restart_requested.connect(_restart)
+	GameInput.menu_requested.connect(_toggle_pause)
 	GameState.start_run()
 	_starting_ghz = _server.cpu.clock_ghz
 	_spawner.get_share = 1.0 # GET only in level 1.
-	_spawner.rate = warm_up_rate
-	_enter(Beat.WARM_UP)
+	_spawner.rate = 0.0
+	_next_stop()
 
 
 func _process(delta: float) -> void:
+	_show_prompt()
 	if beat == Beat.COMPLETE or beat == Beat.FAILED:
 		return
 	if GameState.run_over:
@@ -55,6 +71,9 @@ func _process(delta: float) -> void:
 	var p99_red := _p99_red_for >= p99_red_delay
 
 	match beat:
+		Beat.TOUR:
+			if _guide.idle > tour_read_time:
+				_next_stop()
 		Beat.WARM_UP:
 			if _time_in_beat >= warm_up_time:
 				_enter(Beat.QUEUE)
@@ -69,31 +88,60 @@ func _process(delta: float) -> void:
 			if not _ceiling_hit and _time_in_beat > 15.0 and (p99_red or _time_in_beat >= ceiling_ramp_time):
 				_ceiling_hit = true
 				_time_in_beat = 0.0
-				_prompt.text = "p99 is red again. Even the fastest CPU has a limit:\none machine can only do so much.\nNext: more servers."
+				_focus = _sla
+				_prompt_text = "p99 is red again. Even the fastest CPU has a limit: one machine can only do so much. Next: more servers."
 			elif _ceiling_hit and _time_in_beat >= ceiling_hold:
 				_enter(Beat.COMPLETE)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
-		get_tree().reload_current_scene() # _ready calls GameState.start_run(), so stats reset.
+func _next_stop() -> void:
+	_stop += 1
+	if _stop == TOUR.size():
+		_enter(Beat.WARM_UP)
+		return
+	_focus = get_node(TOUR[_stop][0])
+	_prompt_text = TOUR[_stop][1]
+
+
+func _restart() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene() # _ready calls GameState.start_run(), so stats reset.
+
+
+func _toggle_pause() -> void:
+	get_tree().paused = not get_tree().paused
+	_show_prompt()
+
+
+func _show_prompt() -> void:
+	var text := _prompt_text
+	if get_tree().paused:
+		text = "Paused. Press the menu button (Esc) to carry on, or hold B to restart."
+	elif GameInput.restart_progress > 0.0:
+		text = "Restarting %d%%" % int(GameInput.restart_progress * 100)
+	_guide.say(text, null if get_tree().paused else _focus)
 
 
 func _enter(next: Beat) -> void:
 	beat = next
 	_time_in_beat = 0.0
 	if next in PROMPTS:
-		_prompt.text = PROMPTS[next]
+		_prompt_text = PROMPTS[next]
+	_focus = {Beat.WARM_UP: _server, Beat.QUEUE: _sla, Beat.UPGRADE: $PlayArea/Store, Beat.CEILING: _server}.get(next)
 	match next:
 		Beat.QUEUE:
 			_spawner.ramp_to(queue_rate, queue_ramp_time)
+		Beat.WARM_UP:
+			_spawner.rate = warm_up_rate
 		Beat.UPGRADE:
 			_spawner.ramp_to(_spawner.rate, 0.01) # Hold traffic steady until the player upgrades.
 		Beat.CEILING:
 			_spawner.ramp_to(ceiling_rate, ceiling_ramp_time)
 		Beat.COMPLETE:
 			_spawner.ramp_to(0.0, 0.01)
-			_prompt.text = "Level complete!  Coins: %d\nPress R to play again." % GameState.coins
+			GameInput.quick_restart = true
+			_prompt_text = "Level complete! Coins: %d. Press B (R) to play again." % GameState.coins
 		Beat.FAILED:
 			_spawner.ramp_to(0.0, 0.01)
-			_prompt.text = "Run over: p50 missed its target for 30 seconds,\nso half your requests were too slow.\nPress R to try again."
+			GameInput.quick_restart = true
+			_prompt_text = "Run over: p50 missed its target for 30 seconds, so half your requests were too slow. Press B (R) to try again."
