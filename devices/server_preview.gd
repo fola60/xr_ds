@@ -1,9 +1,9 @@
 class_name ServerPreview
 extends Node3D
 
-const CPU_GLOW := Vector3(0.24, 0.16, 0.24)
-const RAM_GLOW := Vector3(0.24, 0.13, 0.36)
-const BADGE_HEIGHT := 0.28
+const CPU_GLOW := Vector3(0.08, 0.055, 0.08)
+const RAM_GLOW := Vector3(0.08, 0.045, 0.12)
+const BADGE_HEIGHT := -0.1
 
 static var _ghost_mat: StandardMaterial3D
 static var _old_mat: StandardMaterial3D

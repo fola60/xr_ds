@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://devices/load_balancer.tscn" id="3_lb"]
 [ext_resource type="PackedScene" path="res://devices/server.tscn" id="4_srv"]
 [ext_resource type="PackedScene" path="res://devices/database.tscn" id="5_db"]
-[ext_resource type="PackedScene" uid="uid://svgr0yw61vs5" path="res://ui/sla.tscn" id="6_sla"]
 [ext_resource type="PackedScene" path="res://player/desktop_player.tscn" id="7_player"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
@@ -49,9 +48,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
 source = NodePath("../LoadBalancer")
 rate = 1.5
 get_share = 0.7
-
-[node name="SLA" parent="." instance=ExtResource("6_sla")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.2, -2)
 
 [node name="Hint" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3.4, -1.5)

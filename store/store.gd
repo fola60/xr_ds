@@ -5,13 +5,13 @@ signal purchased(item: ShopItem, thing: Node3D)
 
 const CARD_SCENE := preload("res://store/part_card.tscn")
 const COLUMNS := 4
-const BUTTON_SIZE := Vector3(0.42, 0.36, 0.12)
-const BUTTON_GAP := 0.06
-const PREVIEW_SIZE := 0.24 ## Metres; each model is scaled so its longest side is this long.
+const BUTTON_SIZE := Vector3(0.14, 0.12, 0.04)
+const BUTTON_GAP := 0.02
+const PREVIEW_SIZE := 0.08 ## Metres; each model is scaled so its longest side is this long.
 const PREVIEW_SPIN := 0.6 ## Radians per second.
 const LOCKED_FADE := 0.75 ## How see-through a locked item's model is.
 const SELL_BACK := 0.5 ## Fraction of the price returned when selling.
-const PAD_CLEAR_RADIUS := 0.5 ## Metres; a device closer than this blocks delivery.
+const PAD_CLEAR_RADIUS := 0.17 ## Metres; a device closer than this blocks delivery.
 const MESSAGE_TIME := 2.0
 
 const AFFORDABLE_COLOR := Color(0.45, 1.0, 0.55) ## Price text when you can buy it.
@@ -105,7 +105,7 @@ func _make_button(item: ShopItem) -> ShopButton:
 
 	# The model floats and turns slowly, with its name and price below.
 	var spinner := Node3D.new()
-	spinner.position = Vector3(0, 0.05, 0)
+	spinner.position = Vector3(0, 0.017, 0)
 	area.add_child(spinner)
 	var model := _preview_model(item)
 	if model:
@@ -113,8 +113,8 @@ func _make_button(item: ShopItem) -> ShopButton:
 		spinner.add_child(model)
 
 	var label := Label3D.new()
-	label.position = Vector3(0, -0.13, 0)
-	label.pixel_size = 0.0025
+	label.position = Vector3(0, -0.043, 0)
+	label.pixel_size = 0.0009
 	label.font_size = 20
 	label.outline_size = 4
 	area.add_child(label)

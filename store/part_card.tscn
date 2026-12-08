@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://store/part_card.gd" id="1_card"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_card"]
-size = Vector3(0.22, 0.14, 0.3)
+size = Vector3(0.073, 0.047, 0.1)
 
 [node name="PartCard" type="RigidBody3D"]
 mass = 0.5
@@ -11,13 +11,14 @@ freeze_mode = 1
 script = ExtResource("1_card")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.023, 0)
 shape = SubResource("BoxShape3D_card")
 
 [node name="Model" type="Node3D" parent="."]
+transform = Transform3D(0.333333, 0, 0, 0, 0.333333, 0, 0, 0, 0.333333, 0, 0, 0)
 
 [node name="Label3D" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 pixel_size = 0.0025
 billboard = 1
 font_size = 20

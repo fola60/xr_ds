@@ -9,8 +9,8 @@ signal request_handled(server: Server, payload: Dictionary)
 const WORK_PER_REQUEST := 0.4 ## Seconds one request takes on a 1 GHz core.
 const QUEUE_PER_GB := 8 ## Queue slots per GB of RAM.
 const RATE_WINDOW := 6.0
-const LINE_START := 0.55
-const LINE_GAP := 0.18
+const LINE_START := 0.18
+const LINE_GAP := 0.06
 
 @export var server_name := "Server"
 @export var color := Color(0.3, 0.7, 1.0) ## The stripe on the front panel.

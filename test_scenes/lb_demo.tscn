@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://mcej2d5vdbqw" path="res://test_scenes/client.gd" id="1_cli"]
 [ext_resource type="PackedScene" uid="uid://dplx4wn77yi2y" path="res://requests/request.tscn" id="2_req"]
 [ext_resource type="PackedScene" path="res://devices/server.tscn" id="3_srv"]
-[ext_resource type="PackedScene" uid="uid://svgr0yw61vs5" path="res://ui/sla.tscn" id="4_sla"]
 [ext_resource type="PackedScene" path="res://devices/load_balancer.tscn" id="5_lb"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_cli"]
@@ -43,8 +42,5 @@ server_name = "Server A"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.5, 1.2)
 server_name = "Server B"
 color = Color(0.4, 0.9, 0.4, 1)
-
-[node name="SLA" parent="." unique_id=863771799 instance=ExtResource("4_sla")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -2)
 
 [connection signal="timeout" from="Client/Timer" to="Client" method="_on_timer_timeout"]

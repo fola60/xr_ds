@@ -4,7 +4,7 @@ extends Node3D
 const PIXELS := Vector2i(1400, 800)
 const BUBBLE_WIDTH := 1.4
 const FONT_SIZE := 104
-const BODY_HEIGHT := 0.8
+const BODY_HEIGHT := 0.27
 const MODEL := preload("res://ui/models/genie.glb")
 const FLOAT_SPEED := 2.5
 const TYPE_RATE := 15.0

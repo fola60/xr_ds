@@ -8,15 +8,15 @@ extends Node3D
 enum Beat { TOUR, WARM_UP, QUEUE, UPGRADE, CEILING, COMPLETE, FAILED }
 
 const TOUR := [
-	[^"PlayArea/SLAPanel", "Hi! This is the SLA board. It shows how long requests take to get a response. p50 represents the 50th percentile speed of requests, p99 is the 99th percentile speed. Red means it misses its target."],
+	[^"PlayArea/Jar", "Hi! This tube holds your last 100 requests, sorted fastest at the bottom to slowest at the top. The median ring must stay green, and so must the slowest 1% ring near the top."],
 	[^"PlayArea/Users", "This door is where your requests will be arriving from. Their requests slide in along the floor as arrows, and the answers float back as balls."],
 	[^"PlayArea/Server", "This is your server. Requests line up in front of it and get processed one by one. Look at it to see how busy it is."],
 	[^"PlayArea/Store", "This is the store. Spend the coins you earn on faster parts, then drop them on the server. Sell what you don't need in the bin."],
 ]
 const PROMPTS := {
 	Beat.WARM_UP: "Here come the requests! Every answer that makes it back through the door earns coins.",
-	Beat.QUEUE: "Traffic is rising. Look at the server to see its load, and watch the p99 row on the SLA board.",
-	Beat.UPGRADE: "p99 is red: some requests wait in the queue, even though most (p50) are still fast. Grab the faster CPU from the store and drop it on the server.",
+	Beat.QUEUE: "Traffic is rising. Look at the server to see its load, and watch the slowest 1% ring on the tube.",
+	Beat.UPGRADE: "The slowest 1% ring is red: some requests wait in the queue, even though the median is still fast. Grab the faster CPU from the store and drop it on the server.",
 	Beat.CEILING: "Faster CPU: each request takes half as long, so the queue drains. But traffic keeps growing...",
 }
 
@@ -42,7 +42,7 @@ var _stop := -1
 
 @onready var _spawner: UserDoor = $PlayArea/Users
 @onready var _server: Server = $PlayArea/Server
-@onready var _sla: Node3D = $PlayArea/SLAPanel
+@onready var _jar: Node3D = $PlayArea/Jar
 @onready var _guide: Guide = $PlayArea/Guide
 
 
@@ -88,8 +88,8 @@ func _process(delta: float) -> void:
 			if not _ceiling_hit and _time_in_beat > 15.0 and (p99_red or _time_in_beat >= ceiling_ramp_time):
 				_ceiling_hit = true
 				_time_in_beat = 0.0
-				_focus = _sla
-				_prompt_text = "p99 is red again. Even the fastest CPU has a limit: one machine can only do so much. Next: more servers."
+				_focus = _jar
+				_prompt_text = "The slowest 1% is red again. Even the fastest CPU has a limit: one machine can only do so much. Next: more servers."
 			elif _ceiling_hit and _time_in_beat >= ceiling_hold:
 				_enter(Beat.COMPLETE)
 
@@ -127,7 +127,7 @@ func _enter(next: Beat) -> void:
 	_time_in_beat = 0.0
 	if next in PROMPTS:
 		_prompt_text = PROMPTS[next]
-	_focus = {Beat.WARM_UP: _server, Beat.QUEUE: _sla, Beat.UPGRADE: $PlayArea/Store, Beat.CEILING: _server}.get(next)
+	_focus = {Beat.WARM_UP: _server, Beat.QUEUE: _jar, Beat.UPGRADE: $PlayArea/Store, Beat.CEILING: _server}.get(next)
 	match next:
 		Beat.QUEUE:
 			_spawner.ramp_to(queue_rate, queue_ramp_time)
@@ -144,4 +144,4 @@ func _enter(next: Beat) -> void:
 		Beat.FAILED:
 			_spawner.ramp_to(0.0, 0.01)
 			GameInput.quick_restart = true
-			_prompt_text = "Run over: p50 missed its target for 30 seconds, so half your requests were too slow. Press B (R) to try again."
+			_prompt_text = "Run over: the median stayed red for 30 seconds, so half your requests were too slow. Press B (R) to try again."

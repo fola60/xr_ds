@@ -1,8 +1,8 @@
 class_name FocusTracker
 extends Node
 
-const OPEN_DISTANCE := 3.0
-const CLOSE_DISTANCE := 3.6
+const OPEN_DISTANCE := 0.5
+const CLOSE_DISTANCE := 0.6
 const OPEN_ANGLE := 30.0
 const CLOSE_ANGLE := 45.0
 const DWELL := 0.3

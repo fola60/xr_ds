@@ -3,13 +3,12 @@
 [ext_resource type="Script" uid="uid://xti3rthfq7m4" path="res://levels/level_1.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://devices/server.tscn" id="2_srv"]
 [ext_resource type="PackedScene" path="res://requests/user_door.tscn" id="3_door"]
-[ext_resource type="PackedScene" uid="uid://svgr0yw61vs5" path="res://ui/sla.tscn" id="4_sla"]
+[ext_resource type="Script" path="res://ui/latency_jar.gd" id="4_jar"]
 [ext_resource type="PackedScene" path="res://store/store.tscn" id="5_store"]
 [ext_resource type="Script" uid="uid://cfgo5dy3o1jdj" path="res://store/shop_item.gd" id="6_shopitem"]
 [ext_resource type="Resource" path="res://store/items/cpu_1core_2ghz.tres" id="7_cpu"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="8_player"]
 [ext_resource type="Script" path="res://levels/play_area.gd" id="9_area"]
-[ext_resource type="Script" path="res://ui/floating_panel.gd" id="10_panel"]
 [ext_resource type="Script" path="res://ui/wall_mount.gd" id="11_mount"]
 [ext_resource type="Script" path="res://ui/guide.gd" id="12_guide"]
 
@@ -72,7 +71,7 @@ rate = 0.5
 [node name="WallMount" type="Node" parent="PlayArea/Users" node_paths=PackedStringArray("play_area")]
 script = ExtResource("11_mount")
 play_area = NodePath("../..")
-half_size = Vector2(0.5, 0)
+half_size = Vector2(0.17, 0)
 on_floor = true
 
 [node name="Store" parent="PlayArea" unique_id=959150750 instance=ExtResource("5_store")]
@@ -82,22 +81,18 @@ enabled = Array[ExtResource("6_shopitem")]([ExtResource("7_cpu")])
 [node name="WallMount" type="Node" parent="PlayArea/Store" node_paths=PackedStringArray("play_area")]
 script = ExtResource("11_mount")
 play_area = NodePath("../..")
-half_size = Vector2(1.5, 0)
+half_size = Vector2(0.5, 0)
 on_floor = true
 
-[node name="SLAPanel" type="Node3D" parent="PlayArea" node_paths=PackedStringArray("player")]
-transform = Transform3D(0.819152, 0, 0.573576, 0, 1, 0, -0.573576, 0, 0.819152, -1.8, 1.7, -2)
-script = ExtResource("10_panel")
-player = NodePath("../../Player")
-height = 0.25
-angle = 40.0
+[node name="Jar" type="Node3D" parent="PlayArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2)
+script = ExtResource("4_jar")
 
-[node name="SLA" parent="PlayArea/SLAPanel" unique_id=1733108342 instance=ExtResource("4_sla")]
-
-[node name="WallMount" type="Node" parent="PlayArea/SLAPanel" node_paths=PackedStringArray("play_area")]
+[node name="WallMount" type="Node" parent="PlayArea/Jar" node_paths=PackedStringArray("play_area")]
 script = ExtResource("11_mount")
 play_area = NodePath("../..")
-half_size = Vector2(1, 0.5)
+half_size = Vector2(0.15, 0)
+on_floor = true
 
 [node name="Guide" type="Node3D" parent="PlayArea" node_paths=PackedStringArray("player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -1.4)

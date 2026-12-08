@@ -2,7 +2,6 @@
 
 [ext_resource type="PackedScene" path="res://requests/user_door.tscn" id="1_sky"]
 [ext_resource type="PackedScene" path="res://devices/server.tscn" id="2_srv"]
-[ext_resource type="PackedScene" uid="uid://svgr0yw61vs5" path="res://ui/sla.tscn" id="3_sla"]
 
 [node name="SkyDemo" type="Node3D"]
 
@@ -22,5 +21,3 @@ source = NodePath("../Server")
 rate = 1.5
 get_share = 0.6
 
-[node name="SLA" parent="." instance=ExtResource("3_sla")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 2, -1)

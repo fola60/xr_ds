@@ -3,16 +3,16 @@
 [ext_resource type="Script" uid="uid://cmfv2rwfv6lid" path="res://requests/user_door.gd" id="1_door"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_post"]
-size = Vector3(0.08, 1.2, 0.08)
+size = Vector3(0.027, 0.4, 0.027)
 
 [sub_resource type="BoxMesh" id="BoxMesh_top"]
-size = Vector3(0.98, 0.08, 0.08)
+size = Vector3(0.327, 0.027, 0.027)
 
 [sub_resource type="StandardMaterial3D" id="Mat_frame"]
 albedo_color = Color(0.85, 0.85, 0.9, 1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_portal"]
-size = Vector2(0.82, 1.2)
+size = Vector2(0.273, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="Mat_portal"]
 transparency = 1
@@ -21,7 +21,7 @@ shading_mode = 0
 albedo_color = Color(0.4, 0.75, 1, 0.35)
 
 [sub_resource type="BoxMesh" id="BoxMesh_lane"]
-size = Vector3(0.35, 0.01, 1)
+size = Vector3(0.117, 0.01, 1)
 
 [sub_resource type="StandardMaterial3D" id="Mat_lane"]
 transparency = 1
@@ -32,27 +32,27 @@ albedo_color = Color(0.4, 0.75, 1, 0.25)
 script = ExtResource("1_door")
 
 [node name="PostLeft" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.2, 0)
 mesh = SubResource("BoxMesh_post")
 surface_material_override/0 = SubResource("Mat_frame")
 
 [node name="PostRight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.2, 0)
 mesh = SubResource("BoxMesh_post")
 surface_material_override/0 = SubResource("Mat_frame")
 
 [node name="Top" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.413, 0)
 mesh = SubResource("BoxMesh_top")
 surface_material_override/0 = SubResource("Mat_frame")
 
 [node name="Portal" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 mesh = SubResource("QuadMesh_portal")
 surface_material_override/0 = SubResource("Mat_portal")
 
 [node name="Label3D" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
 pixel_size = 0.0025
 billboard = 1
 font_size = 32

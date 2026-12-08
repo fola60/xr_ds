@@ -2,8 +2,8 @@ class_name PartCard
 extends Holdable
 ## Installing swaps parts: the card then holds the part that came out, ready to sell or reuse.
 
-const POP_SPEED := 1.2
-const POP_LIFT := 2.2
+const POP_SPEED := 0.7
+const POP_LIFT := 1.3
 
 @export var part: ServerPart
 

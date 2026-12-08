@@ -11,14 +11,14 @@ extends Area3D
 signal response_returned(payload: Dictionary) ## Reached its origin; the round trip is complete.
 
 const KEY_COUNT := 10 ## How many different keys (users) exist.
-const LIFT := 0.9
+const LIFT := 0.3
 
 const LOOKS := {
-	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.16, "shape": "arrow"},
-	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.26, "shape": "arrow"},
-	"GET_response": {"color": Color(0.6, 0.85, 1.0), "size": 0.26, "shape": "ball"},
-	"POST_response": {"color": Color(1.0, 0.8, 0.5), "size": 0.12, "shape": "ball"},
-	"error_response": {"color": Color(1.0, 0.15, 0.15), "size": 0.22, "shape": "jagged"},
+	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.053, "shape": "arrow"},
+	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.087, "shape": "arrow"},
+	"GET_response": {"color": Color(0.6, 0.85, 1.0), "size": 0.087, "shape": "ball"},
+	"POST_response": {"color": Color(1.0, 0.8, 0.5), "size": 0.04, "shape": "ball"},
+	"error_response": {"color": Color(1.0, 0.15, 0.15), "size": 0.073, "shape": "jagged"},
 }
 
 static var _meshes := {} ## Built once per look and shared by every request.
@@ -145,7 +145,7 @@ static func _build_look(key: String) -> void:
 	var size: float = look.size
 	if look.shape == "arrow":
 		var arrow := PrismMesh.new()
-		arrow.size = Vector3(size * 0.8, size, 0.05)
+		arrow.size = Vector3(size * 0.8, size, 0.017)
 		_meshes[key] = arrow
 	else:
 		var ball := SphereMesh.new()

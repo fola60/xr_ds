@@ -7,9 +7,10 @@
 script = ExtResource("1_lb")
 
 [node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(0.333333, 0, 0, 0, 0.333333, 0, 0, 0, 0.333333, 0, 0, 0)
 
 [node name="Label3D" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
 pixel_size = 0.0025
 billboard = 1
 font_size = 32

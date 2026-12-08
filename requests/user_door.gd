@@ -1,7 +1,7 @@
 class_name UserDoor
 extends Node3D
 
-const FLOOR_GAP := 0.04
+const FLOOR_GAP := 0.015
 
 @export var source: Device
 @export var request_scene: PackedScene = preload("res://requests/request.tscn")
