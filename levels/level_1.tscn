@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://levels/play_area.gd" id="9_area"]
 [ext_resource type="Script" path="res://ui/wall_mount.gd" id="11_mount"]
 [ext_resource type="Script" path="res://ui/guide.gd" id="12_guide"]
+[ext_resource type="Script" path="res://store/coin_jar.gd" id="14_coins"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gwceb"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -71,8 +72,16 @@ rate = 0.5
 [node name="WallMount" type="Node" parent="PlayArea/Users" node_paths=PackedStringArray("play_area")]
 script = ExtResource("11_mount")
 play_area = NodePath("../..")
-half_size = Vector2(0.17, 0)
+half_size = Vector2(0.55, 0)
 on_floor = true
+
+[node name="Jar" type="Node3D" parent="PlayArea/Users"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0.12)
+script = ExtResource("4_jar")
+
+[node name="CoinJar" type="Node3D" parent="PlayArea/Users"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0.12)
+script = ExtResource("14_coins")
 
 [node name="Store" parent="PlayArea" unique_id=959150750 instance=ExtResource("5_store")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.5, 0, -0.6)
@@ -82,16 +91,6 @@ enabled = Array[ExtResource("6_shopitem")]([ExtResource("7_cpu")])
 script = ExtResource("11_mount")
 play_area = NodePath("../..")
 half_size = Vector2(0.5, 0)
-on_floor = true
-
-[node name="Jar" type="Node3D" parent="PlayArea"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2)
-script = ExtResource("4_jar")
-
-[node name="WallMount" type="Node" parent="PlayArea/Jar" node_paths=PackedStringArray("play_area")]
-script = ExtResource("11_mount")
-play_area = NodePath("../..")
-half_size = Vector2(0.15, 0)
 on_floor = true
 
 [node name="Guide" type="Node3D" parent="PlayArea" node_paths=PackedStringArray("player")]

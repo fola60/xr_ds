@@ -10,6 +10,7 @@ var rig: Node3D
 func _ready() -> void:
 	_ensure_rig()
 	add_child(FocusTracker.new())
+	add_child(Watch.new())
 
 
 func get_head() -> Node3D:

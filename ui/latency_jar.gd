@@ -10,8 +10,8 @@ const DROP_HEIGHT := 0.15
 var _arrivals: Array[Dictionary] = []
 var _sorted: Array[Dictionary] = []
 var _balls := MultiMesh.new()
-var _median := _Marker.new("median")
-var _tail := _Marker.new("slowest 1%")
+var _median := _Marker.new("P50 median")
+var _tail := _Marker.new("P99 slowest 1%")
 
 
 func _ready() -> void:

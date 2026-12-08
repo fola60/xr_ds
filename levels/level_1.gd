@@ -8,7 +8,7 @@ extends Node3D
 enum Beat { TOUR, WARM_UP, QUEUE, UPGRADE, CEILING, COMPLETE, FAILED }
 
 const TOUR := [
-	[^"PlayArea/Jar", "Hi! This tube holds your last 100 requests, sorted fastest at the bottom to slowest at the top. The median ring must stay green, and so must the slowest 1% ring near the top."],
+	[^"PlayArea/Users/Jar", "Hi! This tube holds your last 100 requests, sorted fastest at the bottom to slowest at the top. The median ring must stay green, and so must the slowest 1% ring near the top."],
 	[^"PlayArea/Users", "This door is where your requests will be arriving from. Their requests slide in along the floor as arrows, and the answers float back as balls."],
 	[^"PlayArea/Server", "This is your server. Requests line up in front of it and get processed one by one. Look at it to see how busy it is."],
 	[^"PlayArea/Store", "This is the store. Spend the coins you earn on faster parts, then drop them on the server. Sell what you don't need in the bin."],
@@ -42,7 +42,7 @@ var _stop := -1
 
 @onready var _spawner: UserDoor = $PlayArea/Users
 @onready var _server: Server = $PlayArea/Server
-@onready var _jar: Node3D = $PlayArea/Jar
+@onready var _jar: Node3D = $PlayArea/Users/Jar
 @onready var _guide: Guide = $PlayArea/Guide
 
 
