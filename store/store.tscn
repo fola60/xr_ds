@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://store/store.gd" id="1_store"]
 [ext_resource type="Script" path="res://store/shop_item.gd" id="2_shopitem"]
 [ext_resource type="Script" path="res://interaction/sell_bin.gd" id="10_bin"]
+[ext_resource type="Script" path="res://store/coin_jar.gd" id="11_jar"]
 [ext_resource type="Resource" path="res://store/items/database.tres" id="9_item"]
 [ext_resource type="Resource" path="res://store/items/server.tres" id="3_item"]
 [ext_resource type="Resource" path="res://store/items/load_balancer.tres" id="4_item"]
@@ -83,3 +84,7 @@ store = NodePath("../..")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Bin/SellBin"]
 shape = SubResource("Shape_bin")
+
+[node name="CoinJar" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43, 0, 0.15)
+script = ExtResource("11_jar")

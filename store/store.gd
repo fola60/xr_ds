@@ -42,7 +42,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_message_left -= delta
-	_header.text = "STORE   Coins: %d" % GameState.coins
+	_header.text = "STORE"
 	if _message_left > 0.0:
 		_header.text += "\n" + _message
 	for item: ShopItem in _buttons:
