@@ -5,17 +5,28 @@ const REACH := 30.0
 const HOLD_OFFSET := Vector3(0.25, -0.2, -0.7)
 const DROP_LIFT := 0.12
 
+var _dragging: MoveHandle
+
 
 func _process(delta: float) -> void:
 	super(delta)
-	if held == null:
+	if _dragging:
+		var camera: Camera3D = get_parent()
+		var mouse := get_viewport().get_mouse_position()
+		_dragging.drag(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
+	elif held == null:
 		var hit := _point(get_viewport().get_mouse_position())
 		if hit and hit.collider is PressableSurface:
 			hit.collider.hover(hit.position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if not event.pressed:
+		if _dragging:
+			_dragging.end_drag()
+			_dragging = null
 		return
 	var hit := _point(event.position)
 	if held:
@@ -24,6 +35,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		drop()
 	elif hit and hit.collider is PressableSurface:
 		hit.collider.press(hit.position)
+		if hit.collider is MoveHandle:
+			_dragging = hit.collider
 	elif hit:
 		try_grab(hit.collider)
 	get_viewport().set_input_as_handled()

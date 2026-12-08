@@ -10,6 +10,7 @@ const POINT_RANGE := 4.0
 var _grabbing := false
 var _triggering := false
 var _pointing := {}
+var _dragging: MoveHandle
 var _ray := MeshInstance3D.new()
 
 @onready var _controller: XRController3D = get_parent()
@@ -31,7 +32,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_pointing = _point() if held == null else {}
+	_pointing = _point() if held == null and _dragging == null else {}
 	var grabbing := _grab_pressed()
 	if grabbing and not _grabbing:
 		if not try_grab(_nearest_grabbable()) and _pinching():
@@ -43,6 +44,12 @@ func _process(delta: float) -> void:
 	if triggering and not _triggering:
 		_press()
 	_triggering = triggering
+	if _dragging and not grabbing and not triggering:
+		_dragging.end_drag()
+		_dragging = null
+		feedback(&"accept")
+	elif _dragging:
+		_dragging.drag(aim.global_position, -aim.global_basis.z)
 	_show_ray()
 	super(delta)
 
@@ -68,6 +75,8 @@ func _press() -> void:
 	if _pointing.is_empty():
 		return
 	_pointing.collider.press(_pointing.position)
+	if _pointing.collider is MoveHandle:
+		_dragging = _pointing.collider
 	feedback(&"press")
 
 
@@ -84,11 +93,11 @@ func _point() -> Dictionary:
 
 
 func _show_ray() -> void:
-	_ray.visible = not _pointing.is_empty()
+	_ray.visible = _dragging != null or not _pointing.is_empty()
 	if not _ray.visible:
 		return
 	var from := aim.global_position
-	var to: Vector3 = _pointing.position
+	var to: Vector3 = _dragging.global_position if _dragging else _pointing.position
 	var length := from.distance_to(to)
 	if length < 0.01:
 		_ray.visible = false
