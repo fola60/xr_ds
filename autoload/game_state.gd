@@ -21,6 +21,8 @@ var recent: Array[float] = []
 var next_check_in := 60.0 ## Seconds until the next minute bonus/penalty check.
 var p50_failing_for := 0.0 ## Seconds the p50 target has been failing in a row.
 var run_over := false
+var grace := false
+var clock := 0.0
 
 
 func _enter_tree() -> void:
@@ -40,10 +42,12 @@ func start_run(targets := DEFAULT_SLA_TARGETS, starting_coins := 0) -> void:
 	next_check_in = 60.0
 	p50_failing_for = 0.0
 	run_over = false
+	grace = false
 
 
 func _process(delta: float) -> void:
-	if run_over:
+	clock += delta
+	if run_over or grace:
 		return
 
 	if percentiles[50] > sla_targets[50]:
@@ -71,7 +75,7 @@ func _on_response_returned(payload: Dictionary) -> void:
 	if payload.get("error", false):
 		_record(INF) # A failed request counts like a dropped one.
 		return
-	var latency := float(payload.get("finished_at", _now())) - float(payload.get("sent_at", _now()))
+	var latency := float(payload.get("finished_at", _now())) - float(payload.get("sent_at", _now())) - float(payload.get("travel", 0.0))
 	_record(latency)
 	coins += _pay_for(latency)
 
@@ -111,4 +115,4 @@ func _minute_check() -> void:
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return clock

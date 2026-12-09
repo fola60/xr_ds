@@ -5,7 +5,7 @@ const REACH := 30.0
 const HOLD_OFFSET := Vector3(0.25, -0.2, -0.7)
 const DROP_LIFT := 0.12
 
-var _dragging: MoveHandle
+var _dragging: DragSurface
 
 
 func _process(delta: float) -> void:
@@ -35,7 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		drop()
 	elif hit and hit.collider is PressableSurface:
 		hit.collider.press(hit.position)
-		if hit.collider is MoveHandle:
+		if hit.collider is DragSurface:
 			_dragging = hit.collider
 	elif hit:
 		try_grab(hit.collider)

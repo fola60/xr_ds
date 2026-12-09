@@ -2,6 +2,7 @@ class_name Store
 extends Node3D
 
 signal purchased(item: ShopItem, thing: Node3D)
+signal sold(thing: Node3D)
 
 const CARD_SCENE := preload("res://store/part_card.tscn")
 const COLUMNS := 4
@@ -91,6 +92,7 @@ func sell(thing: Node3D) -> void:
 		for d in get_tree().get_nodes_in_group("devices"):
 			d.disconnect_from(thing) # So nothing keeps sending to it.
 	GameState.coins += int(value * SELL_BACK)
+	sold.emit(thing)
 	thing.queue_free()
 
 

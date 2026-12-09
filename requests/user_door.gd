@@ -17,7 +17,7 @@ var _ramp: Tween
 
 
 func _process(delta: float) -> void:
-	if source == null:
+	if not is_instance_valid(source):
 		return
 	var to := source.global_position - global_position
 	to.y = 0.0

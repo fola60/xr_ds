@@ -10,7 +10,7 @@ const POINT_RANGE := 4.0
 var _grabbing := false
 var _triggering := false
 var _pointing := {}
-var _dragging: MoveHandle
+var _dragging: DragSurface
 var _ray := MeshInstance3D.new()
 
 @onready var _controller: XRController3D = get_parent()
@@ -75,7 +75,7 @@ func _press() -> void:
 	if _pointing.is_empty():
 		return
 	_pointing.collider.press(_pointing.position)
-	if _pointing.collider is MoveHandle:
+	if _pointing.collider is DragSurface:
 		_dragging = _pointing.collider
 	feedback(&"press")
 
@@ -97,7 +97,7 @@ func _show_ray() -> void:
 	if not _ray.visible:
 		return
 	var from := aim.global_position
-	var to: Vector3 = _dragging.global_position if _dragging else _pointing.position
+	var to: Vector3 = _dragging.drag_point() if _dragging else _pointing.position
 	var length := from.distance_to(to)
 	if length < 0.01:
 		_ray.visible = false
@@ -112,7 +112,7 @@ func _grab_pressed() -> bool:
 func _pinching() -> bool:
 	var side := "left" if _controller.tracker == &"left_hand" else "right"
 	var tracker := XRServer.get_tracker("/user/hand_tracker/" + side) as XRHandTracker
-	if tracker == null or not tracker.has_tracking_data:
+	if tracker == null or not tracker.has_tracking_data or tracker.hand_tracking_source == XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER:
 		return false
 	var thumb := tracker.get_hand_joint_transform(XRHandTracker.HAND_JOINT_THUMB_TIP).origin
 	var index := tracker.get_hand_joint_transform(XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP).origin

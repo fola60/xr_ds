@@ -2,6 +2,7 @@ class_name Database
 extends Device
 ## Shared data for every server connected to it. 
 
+@export var title := "Database"
 @export var read_time := 0.15 ## Seconds per GET.
 @export var write_time := 0.3 ## Seconds per POST; they carry a payload in.
 @export var connections := 2 ## Requests it works on at once.
@@ -59,6 +60,10 @@ func receive(req: Request) -> void:
 	_refresh()
 
 
+func display_name() -> String:
+	return title
+
+
 func current_load() -> int:
 	return in_flight + queue.size() + _working.size()
 
@@ -80,6 +85,6 @@ func _refresh() -> void:
 	var load := float(queue.size()) / max_queue
 	_material.albedo_color = Color(0.55, 0.35, 0.85).lerp(Color.WHITE, load * 0.5)
 	_material.emission = Color(0.3, 0.1, 0.5) * (0.3 + load)
-	_label.text = "Database\nqueue %d/%d   working %d/%d\nreads %d   writes %d   dropped %d" % [
+	_label.text = title + "\nqueue %d/%d   working %d/%d\nreads %d   writes %d   dropped %d" % [
 		queue.size(), max_queue, _working.size(), connections, reads, writes, dropped,
 	]

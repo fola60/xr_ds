@@ -9,10 +9,14 @@ const CASE_HEIGHT := 0.008
 const SCREEN := 0.042
 const BACK_FROM_WRIST := 0.02
 const CONTROLLER_BACK := 0.08
+const GRIP_TILT := PI / 4.0
 const WAKE := 0.7
 const SLEEP := 0.5
 const WAKE_DISTANCE := 0.6
 const DESKTOP_SPOT := Vector3(0.07, -0.05, -0.2)
+
+var awake: bool:
+	get: return visible and _view.awake
 
 var _view := WatchView.new()
 
@@ -62,7 +66,7 @@ func _process(_delta: float) -> void:
 
 func _wrist() -> Variant:
 	var hand := XRServer.get_tracker("/user/hand_tracker/left") as XRHandTracker
-	if hand and hand.has_tracking_data and hand.hand_tracking_source != XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER:
+	if hand and hand.has_tracking_data:
 		var origin := (_player.rig as Node3D).global_transform
 		var wrist := origin * hand.get_hand_joint_transform(XRHandTracker.HAND_JOINT_WRIST).origin
 		var middle := origin * hand.get_hand_joint_transform(XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL).origin
@@ -73,7 +77,7 @@ func _wrist() -> Variant:
 	var controller: XRController3D = _player.rig.get_node("LeftController")
 	if not controller.get_has_tracking_data():
 		return null
-	var grip := controller.global_basis.orthonormalized()
+	var grip := controller.global_basis.orthonormalized() * Basis(Vector3.RIGHT, GRIP_TILT)
 	return _frame(controller.global_position + grip.z * CONTROLLER_BACK, -grip.z, grip.x)
 
 

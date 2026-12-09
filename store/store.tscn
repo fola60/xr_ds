@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://store/items/cpu_2core_2ghz.tres" id="6_item"]
 [ext_resource type="Resource" path="res://store/items/ram_2gb.tres" id="7_item"]
 [ext_resource type="Resource" path="res://store/items/ram_4gb.tres" id="8_item"]
+[ext_resource type="Resource" path="res://store/items/big_database.tres" id="11_item"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_pad"]
 top_radius = 0.15
@@ -35,7 +36,7 @@ albedo_color = Color(0.35, 0.35, 0.35, 1)
 
 [node name="Store" type="Node3D"]
 script = ExtResource("1_store")
-catalog = Array[ExtResource("2_shopitem")]([ExtResource("3_item"), ExtResource("4_item"), ExtResource("9_item"), ExtResource("5_item"), ExtResource("6_item"), ExtResource("7_item"), ExtResource("8_item")])
+catalog = Array[ExtResource("2_shopitem")]([ExtResource("3_item"), ExtResource("4_item"), ExtResource("9_item"), ExtResource("11_item"), ExtResource("5_item"), ExtResource("6_item"), ExtResource("7_item"), ExtResource("8_item")])
 
 [node name="Wall" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)

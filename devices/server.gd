@@ -249,7 +249,7 @@ func _set_led(node: Node3D, color: Color) -> void:
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return GameState.clock
 
 
 ## Finds numbered pieces of the model, e.g. RamStick1..4.

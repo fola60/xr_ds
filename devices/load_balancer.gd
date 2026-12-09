@@ -51,7 +51,7 @@ func _pick() -> Device:
 	# Skip empty or deleted entries
 	var targets: Array[Device] = []
 	for d in downstream:
-		if is_instance_valid(d):
+		if is_instance_valid(d) and not (d is Server and not d.alive):
 			targets.append(d)
 	if targets.is_empty():
 		return null

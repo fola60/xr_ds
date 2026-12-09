@@ -1,5 +1,5 @@
 class_name MoveHandle
-extends PressableSurface
+extends DragSurface
 
 const SIZE := 0.14
 const PIXELS := 128

@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="8_player"]
 [ext_resource type="Script" path="res://levels/play_area.gd" id="9_area"]
 [ext_resource type="Script" path="res://levels/placeable.gd" id="11_place"]
-[ext_resource type="Script" path="res://ui/guide.gd" id="12_guide"]
 [ext_resource type="Script" path="res://store/coin_jar.gd" id="14_coins"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gwceb"]
@@ -36,6 +35,7 @@ size = Vector3(30, 0.2, 30)
 
 [node name="Level1" type="Node3D" unique_id=2103219347]
 script = ExtResource("1_level")
+next_level = "res://levels/level_2.tscn"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
 environment = SubResource("Environment_3sk1a")
@@ -96,7 +96,3 @@ enabled = Array[ExtResource("6_shopitem")]([ExtResource("7_cpu")])
 script = ExtResource("11_place")
 handle_spot = Vector3(0.43, 0.01, 0.2)
 
-[node name="Guide" type="Node3D" parent="PlayArea" node_paths=PackedStringArray("player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -1.4)
-script = ExtResource("12_guide")
-player = NodePath("../../Player")

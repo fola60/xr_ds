@@ -41,6 +41,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _waiting and payload.has("sent_at") and not payload.has("finished_at"):
+		payload["travel"] = payload.get("travel", 0.0) + delta
 	if is_response:
 		_process_response(delta)
 		return
@@ -163,4 +165,4 @@ static func _build_look(key: String) -> void:
 
 
 static func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return GameState.clock

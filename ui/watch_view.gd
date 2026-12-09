@@ -58,7 +58,7 @@ static func status() -> Color:
 
 func _row(percentile: int, y: int) -> void:
 	_text("P%d" % percentile, BAR_LEFT + 1, y, LABEL)
-	var time := "%.1fs" % GameState.percentiles[percentile]
+	var time := "%.1fs" % minf(GameState.percentiles[percentile], 99.9)
 	_text(time, BAR_LEFT + BAR_WIDTH - 1 - _width(time), y, Color.WHITE)
 	var value: float = GameState.percentiles[percentile]
 	var target: float = GameState.sla_targets[percentile]
