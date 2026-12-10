@@ -21,15 +21,17 @@ func step(delta: float) -> void:
 	if time_in_beat < intro_time:
 		return
 	var t := time_in_beat - intro_time
-	if t >= wave_time * waves:
-		if GameState.coins >= goal:
-			complete()
-		else:
-			fail()
-		return
 	door.rate = lerpf(low_rate, high_rate, 0.5 - 0.5 * cos(TAU * t / wave_time))
 	_owed += delta * upkeep * servers().filter(func(s: Server) -> bool: return s.alive).size()
 	GameState.coins -= int(_owed)
 	_owed -= int(_owed)
 	if GameState.coins < 0:
-		fail()
+		fail("Out of coins")
+
+
+func goal_met() -> bool:
+	return GameState.coins >= goal
+
+
+func goal_text() -> String:
+	return "Needed %d coins" % goal

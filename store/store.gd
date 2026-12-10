@@ -12,7 +12,6 @@ const PREVIEW_SIZE := 0.08 ## Metres; each model is scaled so its longest side i
 const PREVIEW_SPIN := 0.6 ## Radians per second.
 const LOCKED_FADE := 0.75 ## How see-through a locked item's model is.
 const SELL_BACK := 0.5 ## Fraction of the price returned when selling.
-const PAD_CLEAR_RADIUS := 0.17 ## Metres; a device closer than this blocks delivery.
 const MESSAGE_TIME := 2.0
 
 const AFFORDABLE_COLOR := Color(0.45, 1.0, 0.55) ## Price text when you can buy it.
@@ -21,7 +20,7 @@ const LOCKED_COLOR := Color(0.6, 0.6, 0.6)
 
 @export var catalog: Array[ShopItem] = [] ## Everything shown on the wall.
 @export var enabled: Array[ShopItem] = [] ## What this level lets the player buy; the rest show as locked.
-@export var spawn_height := 0.5 ## How far above the pad a delivered device appears.
+@export var drop_spot := Vector3(0, 0.5, 0.4) ## Where a bought device appears, relative to the store.
 
 var _buttons := {} ## ShopItem -> {"label", "spinner", "model", "state"}
 var _message := ""
@@ -29,7 +28,6 @@ var _message_left := 0.0
 
 @onready var _items: Node3D = $Wall/Items
 @onready var _header: Label3D = $Wall/Header
-@onready var _pad: Node3D = $Pad
 
 
 func _ready() -> void:
@@ -63,11 +61,9 @@ func buy(item: ShopItem, at := Vector3.ZERO) -> Node3D:
 
 	var thing: Node3D
 	if item.is_large():
-		if not _pad_clear():
-			return _fail("Delivery pad blocked")
 		thing = item.scene.instantiate()
 		get_parent().add_child(thing)
-		thing.global_position = _pad.global_position + Vector3.UP * spawn_height
+		thing.global_position = global_transform * drop_spot
 	else:
 		thing = CARD_SCENE.instantiate()
 		thing.part = item.part
@@ -190,15 +186,6 @@ func _set_fade(node: Node, amount: float) -> void:
 		node.transparency = amount
 	for child in node.get_children():
 		_set_fade(child, amount)
-
-
-func _pad_clear() -> bool:
-	for d: Node3D in get_tree().get_nodes_in_group("devices"):
-		var offset := d.global_position - _pad.global_position
-		offset.y = 0.0
-		if offset.length() < PAD_CLEAR_RADIUS:
-			return false
-	return true
 
 
 func _fail(message: String) -> Node3D:

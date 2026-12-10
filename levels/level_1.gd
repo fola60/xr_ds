@@ -46,9 +46,6 @@ func step(_delta: float) -> void:
 		Beat.DRAIN:
 			if time_in_beat >= drain_time:
 				_enter(Beat.CEILING)
-		Beat.CEILING:
-			if p99_red and door.rate > 0.85 * _server.capacity() or time_in_beat >= ceiling_ramp:
-				complete()
 
 
 func _enter(next: Beat) -> void:

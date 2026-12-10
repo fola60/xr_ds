@@ -29,6 +29,12 @@ static func draw_icon(ci: CanvasItem, icon: StringName, c: Vector2, r: float, co
 			round_robin(ci, c, r, color)
 		&"least_connections":
 			least_connections(ci, c, r, color)
+		&"instant_retry":
+			retry_arrows(ci, c, r, color, [0.0, 0.35, 0.7])
+		&"backoff":
+			retry_arrows(ci, c, r, color, [0.0, 0.5, 1.5])
+		&"limit":
+			limit(ci, c, r, color)
 
 
 static func power(ci: CanvasItem, c: Vector2, r: float, color: Color, width := 4.0) -> void:
@@ -101,3 +107,17 @@ static func least_connections(ci: CanvasItem, c: Vector2, r: float, color: Color
 		var h: float = heights[i] * r * 1.8
 		var rect := Rect2(c.x - r + i * r * 0.75, c.y + r * 0.9 - h, r * 0.5, h)
 		ci.draw_rect(rect, color if i == 1 else Color(color, 0.35))
+
+
+static func retry_arrows(ci: CanvasItem, c: Vector2, r: float, color: Color, spots: Array) -> void:
+	for spot: float in spots:
+		var x := c.x - r + spot * r * 1.1
+		ci.draw_polyline(PackedVector2Array([
+			Vector2(x - r * 0.25, c.y - r * 0.5), Vector2(x + r * 0.15, c.y), Vector2(x - r * 0.25, c.y + r * 0.5),
+		]), color, 4.0, true)
+
+
+static func limit(ci: CanvasItem, c: Vector2, r: float, color: Color) -> void:
+	ci.draw_line(c + Vector2(-r, 0), c + Vector2(r * 0.2, 0), color, 4.0, true)
+	ci.draw_line(c + Vector2(r * 0.45, -r), c + Vector2(r * 0.45, r), color, 5.0, true)
+	triangle(ci, c + Vector2(r * 0.05, 0), r * 0.35, color)

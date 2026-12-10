@@ -18,6 +18,7 @@ var _ray := MeshInstance3D.new()
 
 
 func _ready() -> void:
+	_area.collision_mask |= DeviceGrip.LAYER
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.004, 0.004, 1.0)
 	var mat := StandardMaterial3D.new()
@@ -35,8 +36,11 @@ func _process(delta: float) -> void:
 	_pointing = _point() if held == null and _dragging == null else {}
 	var grabbing := _grab_pressed()
 	if grabbing and not _grabbing:
-		if not try_grab(_nearest_grabbable()) and _pinching():
-			_press()
+		var panel: bool = not _pointing.is_empty() and _pointing.collider is PressableSurface
+		var on_port: bool = _pinching() and panel and _pointing.collider is DragSurface
+		if get_tree().paused or on_port or not (try_grab(_nearest_grabbable()) or not panel and try_grab(_pointing.get("collider"))):
+			if _pinching():
+				_press()
 	elif not grabbing and _grabbing:
 		drop()
 	_grabbing = grabbing
@@ -55,6 +59,7 @@ func _process(delta: float) -> void:
 
 
 func feedback(kind: StringName) -> void:
+	super(kind)
 	match kind:
 		&"grab":
 			_pulse(0.3, 0.04)
@@ -72,7 +77,7 @@ func feedback(kind: StringName) -> void:
 
 
 func _press() -> void:
-	if _pointing.is_empty():
+	if _pointing.is_empty() or not _pointing.collider is PressableSurface:
 		return
 	_pointing.collider.press(_pointing.position)
 	if _pointing.collider is DragSurface:
@@ -84,12 +89,38 @@ func _point() -> Dictionary:
 	if aim == null or not aim.get_has_tracking_data():
 		return {}
 	var from := aim.global_position
-	var query := PhysicsRayQueryParameters3D.create(from, from - aim.global_basis.z * POINT_RANGE, PressableSurface.LAYER)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or not hit.collider is PressableSurface:
-		return {}
-	hit.collider.hover(hit.position)
-	return hit
+	var paused := get_tree().paused
+	var query := PhysicsRayQueryParameters3D.create(from, from - aim.global_basis.z * POINT_RANGE, PressableSurface.mask(get_tree()) if paused else 0xFFFFFFFF)
+	query.collide_with_areas = true
+	var exclude: Array[RID] = []
+	for i in 8:
+		query.exclude = exclude
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			return {}
+		if hit.collider is PressableSurface:
+			hit.collider.hover(hit.position)
+			return hit
+		if not paused:
+			var thing := _grabbable(hit.collider)
+			if thing:
+				hit.collider = thing
+				return hit
+			if not hit.collider is Area3D:
+				return {}
+		exclude.append(hit.rid)
+	return {}
+
+
+func _grabbable(thing: Node) -> Object:
+	if thing is Socket:
+		return null
+	if thing.has_method("grab"):
+		return thing
+	var n := thing
+	while n and not n is Device:
+		n = n.get_parent()
+	return DeviceGrip.of(n) if n and not thing is Area3D else null
 
 
 func _show_ray() -> void:

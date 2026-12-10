@@ -1,20 +1,14 @@
 class_name DevicePanel
 extends Node3D
 
-const PIXELS := Vector2i(640, 410)
-const WIDTH := 0.85
-const SIDE := 0.55
-const TOWARD := 0.2
-const BELOW_HEAD := 0.1
-const MIN_HEIGHT := 1.2
-const MAX_HEIGHT := 1.9
-const REPLACE_AFTER := 0.6
+const PIXELS := Vector2i(640, 464)
+const WIDTH := 0.6
+const ABOVE := 0.14
 
 var device: Device
 
 var _view := DevicePanelView.new()
 var _surface := PressableSurface.new()
-var _placed_for := Vector3.ZERO
 var _tween: Tween
 
 
@@ -52,19 +46,15 @@ func close() -> void:
 
 
 func follow(head: Vector3) -> void:
-	var moved := head - _placed_for
-	moved.y = 0.0
-	if moved.length() > REPLACE_AFTER:
+	if device and is_instance_valid(device):
 		_place(head)
 
 
 func _place(head: Vector3) -> void:
-	_placed_for = head
-	var target := device.global_position
-	var dir := target - head
-	dir.y = 0.0
-	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
-	var spot := target + dir.cross(Vector3.UP) * SIDE - dir * TOWARD
-	spot.y = clampf(head.y - BELOW_HEAD, MIN_HEIGHT, MAX_HEIGHT)
-	global_position = spot
-	look_at(head, Vector3.UP, true)
+	var label := device.get_node_or_null("Label3D") as Node3D
+	var top := label.global_position.y if label else device.global_position.y + 0.3
+	var height := WIDTH * PIXELS.y / PIXELS.x
+	global_position = Vector3(device.global_position.x, top + ABOVE + height / 2.0, device.global_position.z)
+	var face := head
+	face.y = maxf(head.y, global_position.y)
+	look_at(face, Vector3.UP, true)

@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/level_7.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://devices/server.tscn" id="2_srv"]
+[ext_resource type="PackedScene" path="res://requests/user_door.tscn" id="3_door"]
+[ext_resource type="Script" path="res://ui/sla_board.gd" id="4_jar"]
+[ext_resource type="PackedScene" path="res://store/store.tscn" id="5_store"]
+[ext_resource type="Script" uid="uid://cfgo5dy3o1jdj" path="res://store/shop_item.gd" id="6_shopitem"]
+[ext_resource type="Resource" path="res://store/items/cpu_1core_2ghz.tres" id="7_cpu"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="8_player"]
+[ext_resource type="Script" path="res://levels/play_area.gd" id="9_area"]
+[ext_resource type="Script" path="res://levels/placeable.gd" id="11_place"]
+[ext_resource type="Script" path="res://store/coin_jar.gd" id="14_coins"]
+[ext_resource type="PackedScene" path="res://devices/load_balancer.tscn" id="20_lb"]
+[ext_resource type="Resource" path="res://parts/cpu_1core_2ghz.tres" id="21_fastcpu"]
+[ext_resource type="Resource" path="res://store/items/server.tres" id="22_item_server"]
+[ext_resource type="Resource" path="res://store/items/load_balancer.tres" id="23_item_lb"]
+[ext_resource type="Resource" path="res://store/items/cache.tres" id="24_item_cache"]
+[ext_resource type="Resource" path="res://store/items/gateway.tres" id="25_item_gw"]
+[ext_resource type="Resource" path="res://parts/ram_2gb.tres" id="26_ram"]
+[ext_resource type="PackedScene" path="res://devices/database.tscn" id="27_db"]
+[ext_resource type="PackedScene" path="res://devices/gateway.tscn" id="28_gw"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gwceb"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_l53as"]
+sky_material = SubResource("ProceduralSkyMaterial_gwceb")
+
+[sub_resource type="Environment" id="Environment_3sk1a"]
+background_mode = 2
+sky = SubResource("Sky_l53as")
+glow_enabled = true
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+size = Vector2(30, 30)
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.32, 0.34, 0.36, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(30, 0.2, 30)
+
+[node name="Level7" type="Node3D"]
+script = ExtResource("1_level")
+next_level = "res://levels/level_8.tscn"
+survive_time = 110.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
+environment = SubResource("Environment_3sk1a")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1860647666]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+
+[node name="Player" parent="." instance=ExtResource("8_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 1.2)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("PlaneMesh_floor")
+surface_material_override/0 = SubResource("Mat_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="PlayArea" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("9_area")
+player = NodePath("../Player")
+
+[node name="LoadBalancer" parent="PlayArea" instance=ExtResource("20_lb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.5, -1.3)
+strategy = 1
+
+[node name="Placeable" type="Node3D" parent="PlayArea/LoadBalancer"]
+script = ExtResource("11_place")
+on_wall = false
+half_width = 0.35
+
+[node name="Server" parent="PlayArea" instance=ExtResource("2_srv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.5, -1.8)
+server_name = "Server A"
+color = Color(0.3, 0.7, 1.0, 1)
+cpu = ExtResource("21_fastcpu")
+ram = ExtResource("26_ram")
+
+[node name="Placeable" type="Node3D" parent="PlayArea/Server"]
+script = ExtResource("11_place")
+on_wall = false
+half_width = 0.35
+
+[node name="ServerB" parent="PlayArea" instance=ExtResource("2_srv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.5, -1.0)
+server_name = "Server B"
+color = Color(0.4, 1.0, 0.5, 1)
+cpu = ExtResource("21_fastcpu")
+ram = ExtResource("26_ram")
+
+[node name="Placeable" type="Node3D" parent="PlayArea/ServerB"]
+script = ExtResource("11_place")
+on_wall = false
+half_width = 0.35
+
+[node name="Users" parent="PlayArea" node_paths=PackedStringArray("source") instance=ExtResource("3_door")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.2, 0, -0.6)
+source = NodePath("../Server")
+rate = 0.5
+
+[node name="Placeable" type="Node3D" parent="PlayArea/Users"]
+script = ExtResource("11_place")
+half_width = 0.55
+
+[node name="SlaBoard" type="Node3D" parent="PlayArea/Users"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43, 0, 0.05)
+script = ExtResource("4_jar")
+
+[node name="CoinJar" type="Node3D" parent="PlayArea/Users"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0.12)
+script = ExtResource("14_coins")
+
+[node name="Store" parent="PlayArea" unique_id=959150750 instance=ExtResource("5_store")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.5, 0, -0.6)
+enabled = Array[ExtResource("6_shopitem")]([ExtResource("25_item_gw")])
+
+[node name="Placeable" type="Node3D" parent="PlayArea/Store"]
+script = ExtResource("11_place")
+

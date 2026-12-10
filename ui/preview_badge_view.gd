@@ -1,7 +1,8 @@
 class_name PreviewBadgeView
 extends Control
 
-const SAME := Color(0.6, 0.63, 0.67)
+const GRID := Vector2i(90, 35)
+const SAME := Color(1, 1, 1, 0.6)
 
 var _kind := &"cpu"
 var _old := 0.0
@@ -18,18 +19,17 @@ func show_change(kind: StringName, old_value: float, new_value: float, ok: bool)
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
-	Icons.panel(self, Rect2(Vector2.ZERO, size))
+	PixelUI.box(self, Rect2i(Vector2i.ZERO, GRID), Color(1, 1, 1, 0.5), PixelUI.GLASS)
 	if not _ok:
-		Icons.power(self, Vector2(64, size.y / 2.0 + 4), 28, PartVisuals.RED, 7.0)
-		draw_string(font, Vector2(116, size.y / 2.0 + 11), "server down", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, PartVisuals.RED)
+		PixelUI.icon(self, &"power", Vector2(14, 17), 2, PartVisuals.RED)
+		PixelUI.text(self, "server down", Vector2(28, 13), 2, PartVisuals.RED)
 		return
 
 	if _kind == &"cpu":
-		Icons.chip(self, Rect2(30, 48, 44, 44), PartVisuals.GREEN, true)
+		PixelUI.icon(self, &"chip", Vector2(11, 17), 2, PartVisuals.GREEN)
 	else:
 		for i in 3:
-			draw_circle(Vector2(34 + i * 18, 70), 7, PartVisuals.GREEN)
+			PixelUI.cells(self, 5 + i * 5, 15, 3, 3, PartVisuals.GREEN)
 
 	var color := SAME
 	if _new > _old:
@@ -37,14 +37,14 @@ func _draw() -> void:
 	elif _new < _old:
 		color = PartVisuals.RED
 	var top := maxf(maxf(_old, _new), 0.001)
-	var x := 100.0
-	var w := 160.0
-	Icons.rounded(self, Rect2(x, 30, maxf(w * _old / top, 8.0), 28), SAME.darkened(0.2), 6)
-	Icons.rounded(self, Rect2(x, 82, maxf(w * _new / top, 8.0), 28), color, 6)
-	draw_string(font, Vector2(x + w + 10, 53), _format(_old), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, SAME)
-	draw_string(font, Vector2(x + w + 10, 105), _format(_new), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, color)
+	var x := 24
+	var w := 36
+	PixelUI.cells(self, x, 7, maxi(roundi(w * _old / top), 2), 7, SAME.darkened(0.3))
+	PixelUI.cells(self, x, 20, maxi(roundi(w * _new / top), 2), 7, color)
+	PixelUI.text(self, _format(_old), Vector2(x + w + 3, 8), 1, SAME)
+	PixelUI.text(self, _format(_new), Vector2(x + w + 3, 21), 1, color)
 	if _new != _old:
-		Icons.triangle(self, Vector2(size.x - 30, size.y / 2.0), 15, color, _new > _old)
+		PixelUI.icon(self, &"up" if _new > _old else &"down", Vector2(GRID.x - 7, GRID.y / 2.0), 1, color)
 
 
 func _format(value: float) -> String:

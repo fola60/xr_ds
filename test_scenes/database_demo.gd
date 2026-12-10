@@ -1,7 +1,6 @@
 extends Node3D
 ## Database demo: sky traffic -> load balancer -> Server A (has the data) and Server B (new, empty).
 ## Without the database, GETs that land on Server B come back as red errors.
-## Press C to connect both servers to the database (and again to disconnect).
 
 @onready var _servers: Array[Server] = [$ServerA, $ServerB]
 @onready var _database: Database = $Database
@@ -29,5 +28,5 @@ func toggle_database() -> void:
 
 
 func _update_hint() -> void:
-	_hint.text = "Database connected: every server sees the same data.\nPress C to disconnect." if _servers[0].database() \
-		else "No database: each server only knows what was written to it.\nPress C to connect the database."
+	_hint.text = "Database connected: every server sees the same data." if _servers[0].database() \
+		else "No database: each server only knows what was written to it."

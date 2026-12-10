@@ -1,7 +1,7 @@
 class_name ShopItem
 extends Resource
-## One thing on the store wall: a device (a scene that appears on the delivery pad)
-## or a server part (a card that lands on the pad).
+## One thing on the store wall: a device (a scene that appears in front of the store)
+## or a server part (a card you take off the wall).
 
 @export var display_name := "" ## Leave empty for parts to use the part's name.
 @export var price := 0 ## For devices. Parts use their own price.

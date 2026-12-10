@@ -12,5 +12,8 @@ func grab(by: Holder) -> Holdable:
 		return null
 	if thing is Holdable:
 		return thing
+	var grip := DeviceGrip.of(thing)
+	if grip:
+		return grip
 	by.feedback(&"accept")
 	return null

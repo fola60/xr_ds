@@ -1,122 +1,290 @@
 class_name Wiring
 extends Node3D
 
-const WIDTH := 0.025
-const HEIGHT := 0.008
-const PICK_ANGLE := 12.0
-const PICK_RANGE := 6.0
-const DOOR_PORT := Vector3(0, 0.01, 0.5)
-const DEVICE_PORT := Vector3(0.24, -0.49, 0.22)
-const LINKED := Color(0.3, 0.85, 1.0)
+const LINKED := Color(0.62, 0.64, 0.68)
 const VALID := Color(0.4, 1.0, 0.5)
-const LOOSE := Color(1.0, 1.0, 1.0, 0.6)
+const LOOSE := Color(0.42, 0.44, 0.47)
+const DOOR_ANCHOR := Vector3(0, 0.03, 0.3)
+const LB_CABLES := 6
+const PLUG_GAP := 0.07
+const SPREAD := 0.1
+const REACH := 0.3
+const RETURN_SPEED := 12.0
 
-static var _box := BoxMesh.new()
+var _sources: Array[Node3D] = []
+var _sockets: Array[Socket] = []
+var _cables: Array[Cable] = []
+var _boxes := {}
 
-var _ports: Array[WirePort] = []
-var _cables: Array[MeshInstance3D] = []
+
+func _enter_tree() -> void:
+	add_to_group(&"wiring")
+
+
+func cable_between(from: Node3D, to: Node3D) -> Cable:
+	for c in _cables:
+		if c.source == from and is_instance_valid(c.plug) and c.plug.target == to:
+			return c
+	return null
 
 
 func attach(node: Node3D) -> void:
-	if not (node is UserDoor or node is LoadBalancer or node is Server):
-		return
-	var port := WirePort.new()
-	port.wiring = self
-	port.source = node
-	port.position = DOOR_PORT if node is UserDoor else DEVICE_PORT
-	node.add_child(port)
-	_ports.append(port)
+	if node is Server or node is LoadBalancer or node is Gateway or node is Database or node is Cache:
+		var socket := Socket.new()
+		socket.wiring = self
+		node.add_child(socket)
+		socket.fit(box(node))
+		_sockets.append(socket)
+	if node is UserDoor or node is LoadBalancer or node is Gateway or node is Server or node is Cache:
+		_sources.append(node)
 
 
 static func can_link(from: Node3D, to: Node3D) -> bool:
 	if from is UserDoor:
+		return to is Server or to is LoadBalancer or to is Gateway
+	if from is Gateway:
 		return to is Server or to is LoadBalancer
 	if from is LoadBalancer:
 		return to is Server
 	if from is Server:
+		return to is Database or to is Cache
+	if from is Cache:
 		return to is Database
 	return false
 
 
-func link(from: Node3D, to: Device) -> void:
-	if from is UserDoor:
-		from.source = to
-	elif from is LoadBalancer:
-		if to in from.downstream:
-			from.disconnect_from(to)
-		else:
-			from.connect_to(to)
-	elif from is Server:
-		var had: bool = to in from.downstream
-		for d in from.downstream.duplicate():
-			if d is Database:
-				from.disconnect_from(d)
-		if not had:
-			from.connect_to(to)
+func can_plug(plug: Plug, to: Device) -> bool:
+	var from := plug.source
+	if not is_instance_valid(from) or from == to or not can_link(from, to):
+		return false
+	return not (from is LoadBalancer and to in from.downstream)
 
 
-func pick(from: Node3D, origin: Vector3, dir: Vector3) -> Device:
-	var best: Device = null
-	var best_angle := deg_to_rad(PICK_ANGLE)
-	for d: Device in get_tree().get_nodes_in_group(&"devices"):
-		if d == from or d.is_queued_for_deletion() or not can_link(from, d):
+func socket_near(plug: Plug, point: Vector3) -> Socket:
+	var best: Socket = null
+	var best_distance := REACH
+	for s in _sockets:
+		if not is_instance_valid(s) or not can_plug(plug, s.device):
 			continue
-		var to := d.global_position - origin
-		var angle := dir.angle_to(to)
-		if to.length() < PICK_RANGE and angle < best_angle:
-			best = d
-			best_angle = angle
+		var d := s.distance_to(point)
+		if d < best_distance:
+			best = s
+			best_distance = d
 	return best
 
 
-func _process(_delta: float) -> void:
-	var has_db := false
-	for d in get_tree().get_nodes_in_group(&"devices"):
-		has_db = has_db or d is Database
-	for i in range(_ports.size() - 1, -1, -1):
-		if not is_instance_valid(_ports[i]):
-			_ports.remove_at(i)
+func plug_in(plug: Plug, to: Device) -> void:
+	var from := plug.source
+	if from is UserDoor:
+		from.source = to
+	else:
+		if not from is LoadBalancer:
+			for d in from.downstream.duplicate():
+				if can_link(from, d):
+					from.disconnect_from(d)
+		from.connect_to(to)
+	plug.target = to
+	_park(plug, _plugged_into(to).size())
+	Sfx.play(&"plug", plug.global_position)
+
+
+func unplug(plug: Plug) -> void:
+	var from := plug.source
+	var to := plug.target
+	plug.target = null
+	if to:
+		Sfx.play(&"unplug", plug.global_position)
+	if from is UserDoor:
+		if from.source == to:
+			from.source = null
+	elif is_instance_valid(to):
+		from.disconnect_from(to)
+
+
+func links(from: Node3D) -> Array[Device]:
+	var found: Array[Device] = []
+	if from is UserDoor:
+		var to: Node = from.source
+		if to is Device and is_instance_valid(to) and not to.is_queued_for_deletion():
+			found.append(to)
+		return found
+	for d in from.downstream:
+		if is_instance_valid(d) and not d.is_queued_for_deletion() and can_link(from, d):
+			found.append(d)
+	return found
+
+
+func plugs(from: Node3D) -> Array[Plug]:
+	var found: Array[Plug] = []
+	for c in _cables:
+		if c.source == from:
+			found.append(c.plug)
+	return found
+
+
+func anchor(cable: Cable) -> Vector3:
+	var from := cable.source
+	if from is UserDoor:
+		return from.global_transform * DOOR_ANCHOR
+	var mine := plugs(from)
+	var shift := (mine.find(cable.plug) - (mine.size() - 1) / 2.0) * SPREAD
+	var b := box(from)
+	return from.global_transform * Vector3(b.get_center().x + shift, b.position.y + minf(0.06, b.size.y * 0.3), b.position.z)
+
+
+func box(device: Node3D) -> AABB:
+	if device not in _boxes:
+		_boxes[device] = _measure(device)
+	return _boxes[device]
+
+
+func _physics_process(delta: float) -> void:
+	for i in range(_sources.size() - 1, -1, -1):
+		if not is_instance_valid(_sources[i]) or _sources[i].is_queued_for_deletion():
+			_sources.remove_at(i)
+	_sockets = _sockets.filter(func(s: Socket) -> bool: return is_instance_valid(s) and not s.is_queued_for_deletion())
+	for c in _cables.duplicate():
+		if not c.source in _sources:
+			_remove(c)
+	for from in _sources:
+		_sync(from)
+	var into := {}
+	var held: Array[Plug] = []
+	for c in _cables:
+		var plug := c.plug
+		plug.set_color(LINKED if plug.target else LOOSE)
+		if plug.target:
+			var list: Array = into.get(plug.target, [])
+			list.append(plug)
+			into[plug.target] = list
+		elif plug.holder:
+			held.append(plug)
 		else:
-			_ports[i].set_shown(not _ports[i].source is Server or has_db)
-	var pairs := _links()
-	while _cables.size() < pairs.size():
-		_cables.append(cable())
-	for i in _cables.size():
-		_cables[i].visible = i < pairs.size()
-		if i < pairs.size():
-			place(_cables[i], pairs[i][0].global_position, pairs[i][1].global_position, LINKED)
+			plug.global_transform = plug.global_transform.interpolate_with(_rest_spot(c), minf(1.0, delta * RETURN_SPEED))
+	for to: Device in into:
+		for i in into[to].size():
+			_park(into[to][i], i, into[to].size())
+	for s in _sockets:
+		s.hint(held.any(func(p: Plug) -> bool: return can_plug(p, s.device)))
 
 
-func cable() -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = _box
-	mesh.top_level = true
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.material_override = mat
-	add_child(mesh)
-	return mesh
-
-
-static func place(mesh: MeshInstance3D, a: Vector3, b: Vector3, color: Color) -> void:
-	a.y = HEIGHT / 2.0
-	b.y = HEIGHT / 2.0
-	var length := a.distance_to(b)
-	mesh.visible = length > 0.01
-	if not mesh.visible:
-		return
-	(mesh.material_override as StandardMaterial3D).albedo_color = color
-	mesh.global_transform = Transform3D(Basis.looking_at(b - a) * Basis.from_scale(Vector3(WIDTH, HEIGHT, length)), (a + b) / 2.0)
-
-
-func _links() -> Array:
-	var pairs := []
-	for d: Device in get_tree().get_nodes_in_group(&"devices"):
-		if not (d is LoadBalancer or d is Server):
+func _sync(from: Node3D) -> void:
+	var wanted := links(from)
+	var mine := _cables.filter(func(c: Cable) -> bool: return c.source == from)
+	for c: Cable in mine:
+		if c.plug.target and not c.plug.target in wanted:
+			_loosen(c.plug)
+	var taken := mine.filter(func(c: Cable) -> bool: return c.plug.target != null).map(func(c: Cable) -> Device: return c.plug.target)
+	for to in wanted:
+		if to in taken:
 			continue
-		for to in d.downstream:
-			if is_instance_valid(to):
-				pairs.append([d, to])
-	return pairs
+		var cable: Cable = null
+		for c: Cable in mine:
+			if c.plug.target == null and c.plug.holder == null:
+				cable = c
+				break
+		if cable == null:
+			cable = _add(from)
+			mine.append(cable)
+		cable.plug.target = to
+		cable.plug.freeze = true
+	var spare := 0
+	if from is LoadBalancer:
+		spare = 1 if wanted.size() < LB_CABLES else 0
+	elif wanted.is_empty():
+		spare = 1
+	var loose := mine.filter(func(c: Cable) -> bool: return c.plug.target == null)
+	while loose.size() < spare:
+		loose.append(_add(from))
+	for c: Cable in loose:
+		if loose.size() <= spare:
+			break
+		if c.plug.holder == null:
+			loose.erase(c)
+			_remove(c)
+
+
+func _add(from: Node3D) -> Cable:
+	var plug := Plug.new()
+	plug.wiring = self
+	plug.source = from
+	add_child(plug)
+	var cable := Cable.new()
+	cable.wiring = self
+	cable.source = from
+	cable.plug = plug
+	add_child(cable)
+	_cables.append(cable)
+	_rest(cable)
+	return cable
+
+
+func _remove(cable: Cable) -> void:
+	_cables.erase(cable)
+	if is_instance_valid(cable.plug):
+		if cable.plug.holder:
+			cable.plug.holder.lose_item()
+		cable.plug.queue_free()
+	cable.queue_free()
+
+
+func _rest(cable: Cable) -> void:
+	cable.plug.global_transform = _rest_spot(cable)
+	cable.plug.freeze = true
+
+
+func _rest_spot(cable: Cable) -> Transform3D:
+	var from := cable.source
+	var loose := plugs(from).filter(func(p: Plug) -> bool: return p.target == null)
+	var count := loose.size()
+	var b := box(from)
+	var spacing := minf(Plug.SIZE.x + 0.02, b.size.x * 0.9 / maxi(count - 1, 1))
+	var spot := Vector3(b.get_center().x + (loose.find(cable.plug) - (count - 1) / 2.0) * spacing, b.end.y + Plug.SIZE.y / 2.0, b.get_center().z)
+	var basis := from.global_basis.orthonormalized() * Basis(Vector3.UP, PI)
+	return Transform3D(basis, from.global_transform * spot)
+
+
+func _loosen(plug: Plug) -> void:
+	plug.target = null
+	plug.freeze = true
+
+
+func _park(plug: Plug, index: int, count := 1) -> void:
+	var to := plug.target
+	var b := box(to)
+	var spacing := minf(0.11, b.size.x * 0.9 / maxi(count - 1, 1))
+	var spot := Vector3(b.get_center().x + (index - (count - 1) / 2.0) * spacing, b.position.y + minf(0.08, b.size.y * 0.3), b.position.z - PLUG_GAP)
+	var basis := to.global_basis.orthonormalized() * Basis(Vector3.UP, PI)
+	plug.freeze = true
+	plug.global_transform = Transform3D(basis, to.global_transform * spot)
+
+
+func _plugged_into(to: Device) -> Array[Plug]:
+	var found: Array[Plug] = []
+	for c in _cables:
+		if c.plug.target == to:
+			found.append(c.plug)
+	return found
+
+
+func _measure(device: Node3D) -> AABB:
+	var inverse := device.global_transform.affine_inverse()
+	var found := false
+	var result := AABB(Vector3(-0.15, -0.15, -0.15), Vector3(0.3, 0.3, 0.3))
+	for node in device.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh is CanvasQuad or not mesh.is_visible_in_tree() or _decoration(mesh, device):
+			continue
+		var part := inverse * mesh.global_transform * mesh.get_aabb()
+		result = part if not found else result.merge(part)
+		found = true
+	return result
+
+
+func _decoration(node: Node, device: Node) -> bool:
+	var n := node
+	while n and n != device:
+		if n is PressableSurface or n is Holdable or n is Socket or n is Node3D and (n as Node3D).top_level:
+			return true
+		n = n.get_parent()
+	return false

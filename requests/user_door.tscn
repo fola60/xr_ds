@@ -20,14 +20,6 @@ cull_mode = 2
 shading_mode = 0
 albedo_color = Color(0.4, 0.75, 1, 0.35)
 
-[sub_resource type="BoxMesh" id="BoxMesh_lane"]
-size = Vector3(0.117, 0.01, 1)
-
-[sub_resource type="StandardMaterial3D" id="Mat_lane"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.4, 0.75, 1, 0.25)
-
 [node name="UserDoor" type="Node3D"]
 script = ExtResource("1_door")
 
@@ -58,8 +50,3 @@ billboard = 1
 font_size = 32
 outline_size = 8
 text = "Users"
-
-[node name="Lane" type="MeshInstance3D" parent="."]
-top_level = true
-mesh = SubResource("BoxMesh_lane")
-surface_material_override/0 = SubResource("Mat_lane")

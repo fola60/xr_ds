@@ -11,28 +11,18 @@ const GOLD := Color("ffd75e")
 const BAR_LEFT := 11
 const BAR_WIDTH := 42
 const BAR_TOP := 1.5
-const GLYPHS := {
-	"0": ["111", "101", "101", "101", "111"],
-	"1": ["010", "110", "010", "010", "111"],
-	"2": ["111", "001", "111", "100", "111"],
-	"3": ["111", "001", "111", "001", "111"],
-	"4": ["101", "101", "111", "001", "001"],
-	"5": ["111", "100", "111", "001", "111"],
-	"6": ["111", "100", "111", "101", "111"],
-	"7": ["111", "001", "001", "010", "010"],
-	"8": ["111", "101", "111", "101", "111"],
-	"9": ["111", "101", "111", "001", "111"],
-	"P": ["110", "101", "110", "100", "100"],
-	"s": ["011", "100", "010", "001", "110"],
-	".": ["0", "0", "0", "0", "1"],
-	"-": ["000", "000", "111", "000", "000"],
-}
+const REDRAW := 1.0 / 15.0
 
 var awake := false
 
+var _wait := 0.0
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = REDRAW
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -43,10 +33,14 @@ func _draw() -> void:
 	_circle(FACE, 30.5)
 	var coins := str(GameState.coins)
 	var left := 32 - floori((13 + _width(coins)) / 2.0)
-	_coin(left, 9)
-	_text(coins, left + 13, 12, PartVisuals.RED if GameState.coins < 0 else GOLD)
-	_row(50, 23)
-	_row(99, 40)
+	_coin(left, 7)
+	_text(coins, left + 13, 10, PartVisuals.RED if GameState.coins < 0 else GOLD)
+	_row(50, 20)
+	_row(99, 36)
+	var level := get_tree().current_scene as Level
+	if level:
+		var time := LevelMenu.clock(level.time_left)
+		_text(time, 32 - floori(_width(time) / 2.0), 52, Color.WHITE)
 
 
 static func status() -> Color:
@@ -63,8 +57,8 @@ func _row(percentile: int, y: int) -> void:
 	var value: float = GameState.percentiles[percentile]
 	var target: float = GameState.sla_targets[percentile]
 	var color := _color(value / target)
-	if percentile == 50 and GameState.p50_failing_for > 0.0:
-		var urgency := GameState.p50_failing_for / GameState.FAIL_LIMIT
+	if value > target and GameState.failing[percentile] > 0.0:
+		var urgency: float = GameState.failing[percentile] / GameState.TUBE
 		if fmod(Time.get_ticks_msec() / 1000.0, lerpf(0.6, 0.15, urgency)) < lerpf(0.3, 0.075, urgency):
 			color = TRACK
 	var top := y + 8
@@ -120,24 +114,11 @@ func _coin(x: int, y: int) -> void:
 
 
 func _text(text: String, x: int, y: int, color: Color) -> void:
-	for ch in text:
-		var glyph: Array = GLYPHS.get(ch, [])
-		for j in glyph.size():
-			for i in glyph[j].length():
-				if glyph[j][i] == "1":
-					_rect(x + i, y + j, 1, 1, color)
-		x += _advance(ch)
+	PixelFont.draw(self, text, Vector2(x, y) * SCALE, SCALE, color)
 
 
 func _width(text: String) -> int:
-	var width := 0
-	for ch in text:
-		width += _advance(ch)
-	return width - 1
-
-
-func _advance(ch: String) -> int:
-	return GLYPHS.get(ch, ["000"])[0].length() + 1
+	return PixelFont.width(text)
 
 
 func _rect(x: int, y: int, w: int, h: int, color: Color) -> void:

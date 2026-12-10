@@ -25,6 +25,10 @@ func release(from: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 
 
+func exclusions() -> Array[RID]:
+	return [get_rid()]
+
+
 func find_target() -> DropTarget:
 	var shape: CollisionShape3D = $CollisionShape3D
 	var query := PhysicsShapeQueryParameters3D.new()

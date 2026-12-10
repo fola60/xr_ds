@@ -1,6 +1,6 @@
 extends Level
 
-enum Beat { INTRO, CALM, GROW, SPLIT, SHARED, BOTTLENECK }
+enum Beat { INTRO, CALM, GROW, SHARED, BOTTLENECK }
 
 @export var get_share := 0.7
 @export var calm_rate := 3.0
@@ -11,11 +11,9 @@ enum Beat { INTRO, CALM, GROW, SPLIT, SHARED, BOTTLENECK }
 @export var shared_ramp := 40.0
 @export var read_time := 0.2
 @export var write_time := 0.4
-@export var hold_time := 20.0
 
 var beat := Beat.INTRO
 
-var _fixed_for := 0.0
 
 
 func begin() -> void:
@@ -38,18 +36,11 @@ func step(delta: float) -> void:
 			if time_in_beat >= calm_time:
 				_enter(Beat.GROW)
 		Beat.GROW:
-			if served().size() >= 2:
-				_enter(Beat.SHARED if _shared() else Beat.SPLIT)
-		Beat.SPLIT:
 			if _shared():
 				_enter(Beat.SHARED)
 		Beat.SHARED:
 			if served().size() >= 3 and _shared():
 				_enter(Beat.BOTTLENECK)
-		Beat.BOTTLENECK:
-			_fixed_for = _fixed_for + delta if _shared(true) else 0.0
-			if _fixed_for >= hold_time and p99_green_for >= hold_time:
-				complete()
 
 
 func _shared(big := false) -> bool:
@@ -65,7 +56,7 @@ func _shared(big := false) -> bool:
 
 func _enter(next: Beat) -> void:
 	beat = next
-	new_beat(next == Beat.SPLIT or next == Beat.BOTTLENECK)
+	new_beat(next == Beat.SHARED or next == Beat.BOTTLENECK)
 	match next:
 		Beat.CALM:
 			door.rate = calm_rate

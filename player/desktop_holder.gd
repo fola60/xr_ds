@@ -50,16 +50,22 @@ func _find_target() -> DropTarget:
 	var hit := _point(get_viewport().get_mouse_position())
 	if hit.is_empty():
 		return null
+	var direct: DropTarget = null
 	if hit.collider is DropTarget and hit.collider.responds_to(held):
-		return hit.collider
-	var query := PhysicsPointQueryParameters3D.new()
-	query.position = hit.position + hit.normal * 0.02
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	for found in get_world_3d().direct_space_state.intersect_point(query, 8):
-		if found.collider is DropTarget and found.collider.responds_to(held):
-			return found.collider
-	return null
+		direct = hit.collider
+	else:
+		var query := PhysicsPointQueryParameters3D.new()
+		query.position = hit.position + hit.normal * 0.02
+		query.collide_with_areas = true
+		query.collide_with_bodies = false
+		for found in get_world_3d().direct_space_state.intersect_point(query, 8):
+			if found.collider is DropTarget and found.collider.responds_to(held):
+				direct = found.collider
+				break
+	if held is Plug and not (direct and direct.can_accept(held)):
+		var near: Socket = (held as Plug).wiring.socket_near(held, hit.position)
+		return near if near else direct
+	return direct
 
 
 func _point(screen_pos: Vector2) -> Dictionary:
@@ -67,10 +73,18 @@ func _point(screen_pos: Vector2) -> Dictionary:
 	var from := camera.project_ray_origin(screen_pos)
 	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(screen_pos) * REACH)
 	query.collide_with_areas = true
+	var space := get_world_3d().direct_space_state
+	if get_tree().paused:
+		query.collision_mask = PressableSurface.MENU_LAYER
+	elif held == null:
+		query.collision_mask = PressableSurface.LAYER
+		var surface := space.intersect_ray(query)
+		if not surface.is_empty():
+			return surface
+		query.collision_mask = 0xFFFFFFFF
 	var exclude: Array[RID] = []
 	if held:
-		exclude.append(held.get_rid())
-	var space := get_world_3d().direct_space_state
+		exclude.append_array(held.exclusions())
 	while true:
 		query.exclude = exclude
 		var hit := space.intersect_ray(query)

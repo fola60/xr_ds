@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="XR Distributed Systems"
-run/main_scene="uid://cy8aerltacvk3"
+run/main_scene="res://levels/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 
@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 XRMode="*res://autoload/xr_mode.gd"
 GameInput="*res://autoload/game_input.gd"
 GameState="*uid://pmsvusw1hxwo"
+Sfx="*res://autoload/sfx.gd"
 XRToolsUserSettings="*uid://bqgb8i74tm0t"
 XRToolsRumbleManager="*uid://by853dk86g1qw"
 

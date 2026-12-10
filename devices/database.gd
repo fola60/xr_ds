@@ -3,6 +3,7 @@ extends Device
 ## Shared data for every server connected to it. 
 
 @export var title := "Database"
+@export var accent := Color(0.62, 0.45, 1.0)
 @export var read_time := 0.15 ## Seconds per GET.
 @export var write_time := 0.3 ## Seconds per POST; they carry a payload in.
 @export var connections := 2 ## Requests it works on at once.
@@ -25,8 +26,8 @@ func _ready() -> void:
 	for key in Request.KEY_COUNT:
 		stored_keys[key] = true
 	_material.emission_enabled = true
-	for disc: MeshInstance3D in _discs.get_children():
-		disc.material_override = _material
+	for bar: MeshInstance3D in _discs.find_children("Bar*", "MeshInstance3D", false):
+		bar.material_override = _material
 	_refresh()
 
 
@@ -83,8 +84,8 @@ func _answer(req: Request) -> void:
 func _refresh() -> void:
 	# Glow brighter as the queue fills
 	var load := float(queue.size()) / max_queue
-	_material.albedo_color = Color(0.55, 0.35, 0.85).lerp(Color.WHITE, load * 0.5)
-	_material.emission = Color(0.3, 0.1, 0.5) * (0.3 + load)
+	_material.albedo_color = accent.lerp(Color.WHITE, load * 0.5)
+	_material.emission = accent * (0.3 + load)
 	_label.text = title + "\nqueue %d/%d   working %d/%d\nreads %d   writes %d   dropped %d" % [
 		queue.size(), max_queue, _working.size(), connections, reads, writes, dropped,
 	]

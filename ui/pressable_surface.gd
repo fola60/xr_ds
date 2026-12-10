@@ -5,7 +5,9 @@ signal pressed(at: Vector2)
 signal hovered(at: Vector2)
 
 const LAYER := 1 << 19
+const MENU_LAYER := 1 << 20
 
+var layer := LAYER
 var meters: Vector2
 var pixels: Vector2
 
@@ -22,10 +24,15 @@ func setup(size_m: Vector2, size_px: Vector2) -> void:
 
 
 func set_enabled(on: bool) -> void:
-	collision_layer = LAYER if on else 0
+	collision_layer = layer if on else 0
+
+
+static func mask(tree: SceneTree) -> int:
+	return MENU_LAYER if tree.paused else LAYER
 
 
 func press(point: Vector3) -> void:
+	Sfx.play(&"press", point)
 	pressed.emit(_to_pixels(point))
 
 
