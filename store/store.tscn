@@ -3,16 +3,19 @@
 [ext_resource type="Script" path="res://store/store.gd" id="1_store"]
 [ext_resource type="Script" path="res://store/shop_item.gd" id="2_shopitem"]
 [ext_resource type="Script" path="res://interaction/sell_bin.gd" id="10_bin"]
+[ext_resource type="Script" path="res://ui/pixel_label_3d.gd" id="18_label"]
 [ext_resource type="Resource" path="res://store/items/database.tres" id="9_item"]
 [ext_resource type="Resource" path="res://store/items/server.tres" id="3_item"]
 [ext_resource type="Resource" path="res://store/items/load_balancer.tres" id="4_item"]
-[ext_resource type="Resource" path="res://store/items/cpu_1core_2ghz.tres" id="5_item"]
-[ext_resource type="Resource" path="res://store/items/cpu_2core_2ghz.tres" id="6_item"]
 [ext_resource type="Resource" path="res://store/items/ram_2gb.tres" id="7_item"]
 [ext_resource type="Resource" path="res://store/items/ram_4gb.tres" id="8_item"]
 [ext_resource type="Resource" path="res://store/items/big_database.tres" id="11_item"]
 [ext_resource type="Resource" path="res://store/items/cache.tres" id="12_item"]
-[ext_resource type="Resource" path="res://store/items/gateway.tres" id="13_item"]
+[ext_resource type="Resource" path="res://store/items/message_queue.tres" id="13_item"]
+[ext_resource type="Resource" path="res://store/items/cpu_2core_1ghz.tres" id="14_item"]
+[ext_resource type="Resource" path="res://store/items/cpu_4core_1ghz.tres" id="15_item"]
+[ext_resource type="Resource" path="res://store/items/cpu_6core_1ghz.tres" id="16_item"]
+[ext_resource type="Resource" path="res://store/items/cpu_8core_1ghz.tres" id="17_item"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_bin"]
 top_radius = 0.1
@@ -56,16 +59,17 @@ roughness = 0.5
 
 [node name="Store" type="Node3D"]
 script = ExtResource("1_store")
-catalog = Array[ExtResource("2_shopitem")]([ExtResource("3_item"), ExtResource("4_item"), ExtResource("9_item"), ExtResource("11_item"), ExtResource("12_item"), ExtResource("13_item"), ExtResource("5_item"), ExtResource("6_item"), ExtResource("7_item"), ExtResource("8_item")])
+catalog = Array[ExtResource("2_shopitem")]([ExtResource("3_item"), ExtResource("4_item"), ExtResource("13_item"), ExtResource("9_item"), ExtResource("11_item"), ExtResource("12_item"), ExtResource("7_item"), ExtResource("8_item"), ExtResource("14_item"), ExtResource("15_item"), ExtResource("16_item"), ExtResource("17_item")])
 
 [node name="Wall" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
 
-[node name="Header" type="Label3D" parent="Wall"]
+[node name="Header" type="Node3D" parent="Wall"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.02)
-pixel_size = 0.0025
-font_size = 32
-outline_size = 6
+script = ExtResource("18_label")
+text = "STORE"
+cell_size = 0.0045
+text_scale = 2
 
 [node name="Items" type="Node3D" parent="Wall"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0.02)
@@ -128,13 +132,13 @@ transform = Transform3D(0.7071, -0.0529, -0.7051, 0.0000, 0.9972, -0.0748, 0.707
 mesh = SubResource("BoxMesh_rib")
 surface_material_override/0 = SubResource("Mat_rim")
 
-[node name="Label3D" type="Label3D" parent="Bin"]
+[node name="Label3D" type="Node3D" parent="Bin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0)
-pixel_size = 0.0025
-billboard = 1
-font_size = 24
-outline_size = 6
+script = ExtResource("18_label")
 text = "Sell bin"
+cell_size = 0.0035
+text_scale = 2
+billboard = true
 
 [node name="SellBin" type="Area3D" parent="Bin" node_paths=PackedStringArray("store")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ShopItem" format=3]
+
+[ext_resource type="Script" path="res://store/shop_item.gd" id="1"]
+[ext_resource type="Resource" path="res://parts/cpu_4core_1ghz.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+part = ExtResource("3")

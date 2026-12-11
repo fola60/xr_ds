@@ -14,6 +14,15 @@ func get_price() -> int:
 	return part.price if part else price
 
 
+func get_upkeep() -> int:
+	if part:
+		return part.upkeep
+	var thing: Device = scene.instantiate()
+	var cost := thing.upkeep()
+	thing.free()
+	return cost
+
+
 func label() -> String:
 	if display_name.is_empty() and part:
 		return part.display_name

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://store/part_card.gd" id="1_card"]
+[ext_resource type="Script" path="res://ui/pixel_label_3d.gd" id="2_label"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_card"]
 size = Vector3(0.073, 0.047, 0.1)
@@ -17,9 +18,8 @@ shape = SubResource("BoxShape3D_card")
 [node name="Model" type="Node3D" parent="."]
 transform = Transform3D(0.333333, 0, 0, 0, 0.333333, 0, 0, 0, 0.333333, 0, 0, 0)
 
-[node name="Label3D" type="Label3D" parent="."]
+[node name="Label3D" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
-pixel_size = 0.0025
-billboard = 1
-font_size = 20
-outline_size = 6
+script = ExtResource("2_label")
+cell_size = 0.0032
+billboard = true

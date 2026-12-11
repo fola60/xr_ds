@@ -5,29 +5,28 @@ signal purchased(item: ShopItem, thing: Node3D)
 signal sold(thing: Node3D)
 
 const CARD_SCENE := preload("res://store/part_card.tscn")
+const PixelLabel := preload("res://ui/pixel_label_3d.gd")
 const COLUMNS := 4
 const BUTTON_SIZE := Vector3(0.14, 0.12, 0.04)
 const BUTTON_GAP := 0.02
+const ROW_GAP := 0.045
 const PREVIEW_SIZE := 0.08 ## Metres; each model is scaled so its longest side is this long.
 const PREVIEW_SPIN := 0.6 ## Radians per second.
-const LOCKED_FADE := 0.75 ## How see-through a locked item's model is.
 const SELL_BACK := 0.5 ## Fraction of the price returned when selling.
 const MESSAGE_TIME := 2.0
 
 const AFFORDABLE_COLOR := Color(0.45, 1.0, 0.55) ## Price text when you can buy it.
 const UNAFFORDABLE_COLOR := Color(1.0, 0.45, 0.4)
-const LOCKED_COLOR := Color(0.6, 0.6, 0.6)
 
 @export var catalog: Array[ShopItem] = [] ## Everything shown on the wall.
-@export var enabled: Array[ShopItem] = [] ## What this level lets the player buy; the rest show as locked.
 @export var drop_spot := Vector3(0, 0.5, 0.4) ## Where a bought device appears, relative to the store.
 
-var _buttons := {} ## ShopItem -> {"label", "spinner", "model", "state"}
+var _buttons := {} ## ShopItem -> {"label", "spinner", "state", "upkeep"}
 var _message := ""
 var _message_left := 0.0
 
 @onready var _items: Node3D = $Wall/Items
-@onready var _header: Label3D = $Wall/Header
+@onready var _header: PixelLabel = $Wall/Header
 
 
 func _ready() -> void:
@@ -35,27 +34,31 @@ func _ready() -> void:
 		var button := _make_button(catalog[i])
 		var col := i % COLUMNS
 		var row := i / COLUMNS
-		button.position = Vector3((col - (COLUMNS - 1) / 2.0) * (BUTTON_SIZE.x + BUTTON_GAP), -row * (BUTTON_SIZE.y + BUTTON_GAP), 0)
+		button.position = Vector3((col - (COLUMNS - 1) / 2.0) * (BUTTON_SIZE.x + BUTTON_GAP), -row * (BUTTON_SIZE.y + ROW_GAP), 0)
 		_items.add_child(button)
+	var store_help := HelpButton.new("Store", "Grab any item to buy it. More cores let a server handle more requests at once; more RAM lets it hold more data. Running devices costs upkeep over time.", false, Vector3(0.0, 0.16, 0.02))
+	store_help.position = Vector3(0.19, 0.2, 0.025)
+	$Wall.add_child(store_help)
+	var bin_help := HelpButton.new("Sell Bin", "Drop any device or part card in the bin to sell it back for half its price and stop its upkeep. Broken servers cannot be refunded.", true, Vector3(0.0, 0.16, 0.02))
+	bin_help.position = Vector3(0.16, 0.33, 0.0)
+	$Bin.add_child(bin_help)
 
 
 func _process(delta: float) -> void:
 	_message_left -= delta
-	_header.text = "STORE"
-	if _message_left > 0.0:
-		_header.text += "\n" + _message
+	var title := "STORE\n" + _message if _message_left > 0.0 else "STORE"
+	if _header.text != title:
+		_header.text = title
 	for item: ShopItem in _buttons:
 		var b: Dictionary = _buttons[item]
 		b.spinner.rotate_y(PREVIEW_SPIN * delta)
-		var state := "locked" if item not in enabled else ("ok" if GameState.coins >= item.get_price() else "poor")
+		var state := "ok" if GameState.coins >= item.get_price() else "poor"
 		if state != b.state:
 			b.state = state
 			_show_state(item, b)
 
 
 func buy(item: ShopItem, at := Vector3.ZERO) -> Node3D:
-	if item not in enabled:
-		return _fail("Locked")
 	if GameState.coins < item.get_price():
 		return _fail("Not enough coins")
 
@@ -84,7 +87,10 @@ func sell(thing: Node3D) -> void:
 			if item.scene and item.scene.resource_path == thing.scene_file_path:
 				value = item.get_price()
 		if thing is Server:
-			value += thing.cpu.price + thing.ram.price
+			if thing.broken:
+				value = 0
+			else:
+				value += thing.parts_price()
 		for d in get_tree().get_nodes_in_group("devices"):
 			d.disconnect_from(thing) # So nothing keeps sending to it.
 	GameState.coins += int(value * SELL_BACK)
@@ -110,14 +116,13 @@ func _make_button(item: ShopItem) -> ShopButton:
 		_fit(model, PREVIEW_SIZE)
 		spinner.add_child(model)
 
-	var label := Label3D.new()
-	label.position = Vector3(0, -0.043, 0)
-	label.pixel_size = 0.0009
-	label.font_size = 20
-	label.outline_size = 4
+	var label := PixelLabel.new()
+	label.position = Vector3(0, -0.034, 0)
+	label.cell_size = 0.0023
+	label.top_aligned = true
 	area.add_child(label)
 
-	_buttons[item] = {"label": label, "spinner": spinner, "model": model, "state": ""}
+	_buttons[item] = {"label": label, "spinner": spinner, "state": "", "upkeep": item.get_upkeep()}
 	return area
 
 
@@ -165,27 +170,9 @@ func _bounds(node: Node, xform: Transform3D) -> AABB:
 	return box
 
 
-## Locked: faded model and grey "LOCKED". Otherwise the price, green if affordable, red if not.
 func _show_state(item: ShopItem, b: Dictionary) -> void:
-	match b.state:
-		"locked":
-			b.label.text = "%s\nLOCKED" % item.label()
-			b.label.modulate = LOCKED_COLOR
-		"poor":
-			b.label.text = "%s\n%d coins" % [item.label(), item.get_price()]
-			b.label.modulate = UNAFFORDABLE_COLOR
-		_:
-			b.label.text = "%s\n%d coins" % [item.label(), item.get_price()]
-			b.label.modulate = AFFORDABLE_COLOR
-	if b.model:
-		_set_fade(b.model, LOCKED_FADE if b.state == "locked" else 0.0)
-
-
-func _set_fade(node: Node, amount: float) -> void:
-	if node is GeometryInstance3D:
-		node.transparency = amount
-	for child in node.get_children():
-		_set_fade(child, amount)
+	b.label.text = "%s\n%d coins" % [item.label(), item.get_price()]
+	b.label.color = AFFORDABLE_COLOR if b.state == "ok" else UNAFFORDABLE_COLOR
 
 
 func _fail(message: String) -> Node3D:
