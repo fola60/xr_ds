@@ -100,7 +100,7 @@ func grid() -> Vector2i:
 	elif device is MessageQueue:
 		base = Vector2i(GRID.x, 54)
 	elif device is LoadBalancer:
-		base = Vector2i(GRID.x, 24 + (17 if not _text_settings().is_empty() else 0) + 17 + 19 + (18 if device.auto else 0) + 4 + maxi(_links().size(), 1) * LINK_ROW + 20)
+		base = Vector2i(GRID.x, 24 + (17 if not _text_settings().is_empty() else 0) + 17 + 19 + (20 if device.auto else 0) + 4 + maxi(_links().size(), 1) * LINK_ROW + 20)
 	if not _help_mode.is_empty():
 		var lines := PixelUI.wrap(_active_help_text(), GRID.x - 16)
 		base.y = maxi(base.y, 34 + lines.size() * 8 + 14)
@@ -173,7 +173,6 @@ func _links() -> Array[Device]:
 func _draw_load_balancer(balancer: LoadBalancer, top: int) -> void:
 	var modes: Array[DeviceSetting] = [balancer.mode_setting()]
 	_draw_text_settings(top, modes)
-	_draw_help_circle(Vector2(GRID.x - 13, top + 6.5), "auto")
 	var y := top + 17
 	var capacity := balancer.running_capacity()
 	var scale := maxf(maxf(capacity, balancer.traffic) * 1.25, 1.0)
@@ -188,13 +187,18 @@ func _draw_load_balancer(balancer: LoadBalancer, top: int) -> void:
 	_draw_stat("Running cost", "%d/min" % cost, Vector2(6, y))
 	y += 9
 	if balancer.auto:
+		PixelUI.text(self, "Add above", Vector2(6, y + 1), 1, PixelUI.DIM)
+		for up in [false, true]:
+			var area := Rect2i(58 + (42 if up else 0), y - 1, 11, 9)
+			_button(area, DeviceSetting.toggle(&"next", func() -> bool: return false, func(_on: bool) -> void: balancer.step_scale_pct(up)), 0, PixelUI.LINE, false)
+			PixelUI.icon(self, &"next" if up else &"back", Vector2(area.get_center()), 1, Color.WHITE)
+		PixelUI.text_centered(self, "%d%%" % balancer.scale_up_pct, Vector2(84, y + 1), 1, PixelUI.GOLD)
+		_draw_help_circle(Vector2(GRID.x - 13, y + 3.5), "auto")
+		y += 12
 		PixelUI.text(self, balancer.last_action, Vector2(6, y), 1, PixelUI.DIM)
 		y += 9
 	PixelUI.cells(self, 4, y, GRID.x - 8, 1, Color(1, 1, 1, 0.12))
 	y += 4
-	if balancer.auto:
-		PixelUI.text_centered(self, "On above", Vector2(THRESHOLD_X + 32, y), 1, PixelUI.DIM)
-		y += 9
 	var links := _links()
 	if links.is_empty():
 		PixelUI.text(self, "No connections", Vector2(6, y + 1), 1, PartVisuals.RED)
@@ -221,7 +225,7 @@ func _draw_link(balancer: LoadBalancer, link: Device, y: int) -> void:
 	if server == null:
 		return
 	if balancer.auto:
-		_draw_threshold(balancer, server, y)
+		_draw_pin(balancer, server, y)
 	var state := _link_state(balancer, server)
 	if not state.is_empty():
 		PixelUI.text(self, state, Vector2(GRID.x - 6 - PixelUI.width(state), y + 1), 1, PixelUI.DIM if state == "Off" else PartVisuals.AMBER)
@@ -234,13 +238,12 @@ func _draw_link(balancer: LoadBalancer, link: Device, y: int) -> void:
 			PixelUI.cells(self, 70 + c * 5, y + 1, 4, 5, PartVisuals.GREEN if c < count else OFF)
 
 
-func _draw_threshold(balancer: LoadBalancer, server: Server, y: int) -> void:
-	var limit := balancer.threshold(server)
-	for up in [false, true]:
-		var area := Rect2i(THRESHOLD_X + (54 if up else 0), y - 1, 11, 9)
-		_button(area, DeviceSetting.toggle(&"next", func() -> bool: return false, func(_on: bool) -> void: balancer.step_threshold(server, up)), 0, PixelUI.LINE, false)
-		PixelUI.icon(self, &"next" if up else &"back", Vector2(area.get_center()), 1, Color.WHITE)
-	PixelUI.text_centered(self, "Always" if limit == 0.0 else "%d/s" % roundi(limit), Vector2(THRESHOLD_X + 32, y + 1), 1, Color.WHITE if limit == 0.0 else PixelUI.GOLD)
+func _draw_pin(balancer: LoadBalancer, server: Server, y: int) -> void:
+	var pinned := balancer.is_pinned(server)
+	var area := Rect2i(THRESHOLD_X + 4, y - 1, 34, 9)
+	var color := PixelUI.GREEN if pinned else PixelUI.DIM
+	_button(area, DeviceSetting.toggle(&"pin", func() -> bool: return pinned, func(_on: bool) -> void: balancer.toggle_pin(server)), 0, color, pinned)
+	PixelUI.text_centered(self, "Always" if pinned else "Auto", Vector2(area.get_center().x, y + 1), 1, Color.WHITE if pinned else PixelUI.DIM)
 
 
 func _link_state(balancer: LoadBalancer, server: Server) -> String:

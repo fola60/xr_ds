@@ -35,7 +35,9 @@ size = Vector3(30, 0.2, 30)
 
 [node name="Level6" type="Node3D"]
 script = ExtResource("1_level")
-survive_time = 180.0
+starting_coins = 500
+coin_payout = 2
+survive_time = 120.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
 environment = SubResource("Environment_3sk1a")

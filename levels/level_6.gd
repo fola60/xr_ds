@@ -3,28 +3,31 @@ extends Level
 
 @export var low_rate := 1.0
 @export var peak_rate := 16.0
-@export var wave_time := 120.0
+@export var wave_time := 115.0
 @export var peakiness := 2.0
-@export var cost_limit := 670
+@export var coin_goal := 500
 @export var fail_percent := 5
 
 var _clock := 0.0
 
 
 func brief() -> String:
-	return "Traffic rises and falls in big waves up to 16/s. Leaving all 4 servers on costs too much; too few drops requests at the peak.\nUse Auto scaling to keep cost under 670/min and failures under 5%."
+	return "Traffic rises and falls in big waves up to 16/s. Leaving all 4 servers on drains your coins; too few drops requests at the peak.\nUse Auto scaling to keep 95% success and finish with %d coins." % coin_goal
 
 
 func begin() -> void:
 	door.get_share = 1.0
-	goals = [success_goal(100 - fail_percent), cost_goal(cost_limit), survive_goal()]
+	var lb := balancer()
+	if lb and not lb.servers().is_empty():
+		lb.set_pinned(lb.servers()[0], true)
+	goals = [success_goal(100 - fail_percent), coins_goal(coin_goal), survive_goal()]
 	new_beat()
 
 
 func watch_metrics() -> Array[Dictionary]:
 	return [
 		watch_success(100 - fail_percent),
-		watch_cost(cost_limit),
+		watch_coins(coin_goal),
 	]
 
 

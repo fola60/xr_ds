@@ -52,8 +52,10 @@ func attach(node: Node3D) -> void:
 static func can_link(from: Node3D, to: Node3D) -> bool:
 	if from is UserDoor:
 		return to is Server or to is LoadBalancer or to is MessageQueue
-	if from is LoadBalancer or from is MessageQueue:
+	if from is LoadBalancer:
 		return to is Server
+	if from is MessageQueue:
+		return to is Server or to is LoadBalancer
 	if from is Server:
 		return to is Database or to is Cache
 	if from is Cache:

@@ -6,13 +6,16 @@ extends Device
 enum Strategy { ROUND_ROBIN, LEAST_CONNECTIONS }
 const STRATEGY_NAMES: Array[String] = ["Round robin", "Least connections"]
 const MODE_NAMES: Array[String] = ["Manual", "Auto"]
-const OFF_AFTER := 10.0 ## Seconds traffic must stay under a server's threshold before it is switched off.
+const OFF_AFTER := 4.0 ## Seconds traffic must stay quiet before an extra server is switched off.
 const RATE_WINDOW := 5.0
-const STEP := 1.0
-const MAX_THRESHOLD := 30.0
+const STEP := 10
+const MIN_PCT := 30
+const MAX_PCT := 90
+const HYSTERESIS := 15
 
 @export var strategy := Strategy.ROUND_ROBIN
 @export var auto := false
+@export var scale_up_pct := 50 ## Load percentage above which another server starts.
 
 var traffic := 0.0 ## Requests per second arriving lately.
 var last_action := ""
@@ -22,8 +25,8 @@ var dropped := 0
 
 var _next := 0 ## Round robin position.
 var _arrivals: Array[float] = []
-var _thresholds := {} ## Server -> requests per second it turns on above; 0 keeps it always on.
-var _below := {} ## Server -> seconds traffic has been under its threshold.
+var _pinned := {} ## Server -> true to always keep running in auto mode.
+var _quiet := 0.0 ## Seconds traffic has been low enough to scale down.
 
 
 func _process(delta: float) -> void:
@@ -31,41 +34,101 @@ func _process(delta: float) -> void:
 		_arrivals.pop_front()
 	traffic = _arrivals.size() / RATE_WINDOW
 	if not auto:
-		_below.clear()
+		_quiet = 0.0
 		return
-	for s in servers():
-		var limit := threshold(s)
-		if limit == 0.0 or traffic > limit:
-			_below.erase(s)
+	var srvs := servers()
+	if srvs.is_empty():
+		return
+	# Ensure pinned servers stay on.
+	for s in srvs:
+		if is_pinned(s):
 			if s.draining:
 				s.draining = false
 			elif not s.alive and not s.starting() and not s.broken:
 				s.boot()
-				last_action = "Started %s at %.1f/s" % [s.short_name(), traffic]
-		elif s.alive and not s.draining:
-			_below[s] = _below.get(s, 0.0) + delta
-			if _below[s] >= OFF_AFTER:
-				_below.erase(s)
-				s.drain()
-				last_action = "Stopped %s at %.1f/s" % [s.short_name(), traffic]
+	# Scale up if traffic exceeds target percentage of active (alive + starting) capacity.
+	var active_cap := active_capacity()
+	if active_cap <= 0.0 or traffic > active_cap * (scale_up_pct / 100.0):
+		_quiet = 0.0
+		var next := _next_to_start(srvs)
+		if next:
+			if next.draining:
+				next.draining = false
+			else:
+				next.boot()
+			last_action = "Started %s at %d%%" % [next.short_name(), load_pct()]
+		return
+	# Scale down if removing one non-pinned server still leaves headroom.
+	var spare := _next_to_stop(srvs)
+	if spare == null:
+		_quiet = 0.0
+		return
+	var cap_without := running_capacity() - spare.capacity()
+	var down_pct := maxf(10.0, float(scale_up_pct - HYSTERESIS))
+	if cap_without > 0.0 and traffic <= cap_without * (down_pct / 100.0):
+		_quiet += delta
+		if _quiet >= OFF_AFTER:
+			_quiet = 0.0
+			spare.drain()
+			last_action = "Stopped %s at %d%%" % [spare.short_name(), load_pct()]
+	else:
+		_quiet = 0.0
 
 
-## Requests per second above which a server is switched on; 0 means always on.
-func threshold(server: Server) -> float:
-	return _thresholds.get(server, 0.0)
+func is_pinned(server: Server) -> bool:
+	return bool(_pinned.get(server, false))
 
 
-func step_threshold(server: Server, up: bool) -> void:
-	_thresholds[server] = clampf(threshold(server) + (STEP if up else -STEP), 0.0, MAX_THRESHOLD)
+func set_pinned(server: Server, on: bool) -> void:
+	_pinned[server] = on
 
 
-## Seconds until a server is switched off for quiet traffic, or -1.
+func toggle_pin(server: Server) -> void:
+	_pinned[server] = not is_pinned(server)
+
+
+func step_scale_pct(up: bool) -> void:
+	scale_up_pct = clampi(scale_up_pct + (STEP if up else -STEP), MIN_PCT, MAX_PCT)
+
+
+func load_pct() -> int:
+	var cap := running_capacity()
+	return roundi(100.0 * traffic / cap) if cap > 0.0 else (100 if traffic > 0.0 else 0)
+
+
+## Seconds until the next extra server scales down, or -1.
 func off_in(server: Server) -> float:
-	return OFF_AFTER - _below[server] if server in _below else -1.0
+	if not auto or _quiet <= 0.0:
+		return -1.0
+	return OFF_AFTER - _quiet if server == _next_to_stop(servers()) else -1.0
 
 
 func running_capacity() -> float:
 	return servers().filter(func(s: Server) -> bool: return s.alive and not s.draining).reduce(func(total: float, s: Server) -> float: return total + s.capacity(), 0.0)
+
+
+func active_capacity() -> float:
+	return servers().filter(func(s: Server) -> bool: return (s.alive and not s.draining) or s.starting()).reduce(func(total: float, s: Server) -> float: return total + s.capacity(), 0.0)
+
+
+func _next_to_start(srvs: Array[Server]) -> Server:
+	for s in srvs:
+		if s.draining:
+			return s
+	for s in srvs:
+		if not s.alive and not s.starting() and not s.broken:
+			return s
+	return null
+
+
+func _next_to_stop(srvs: Array[Server]) -> Server:
+	var running := srvs.filter(func(s: Server) -> bool: return s.alive and not s.draining)
+	if running.size() <= 1:
+		return null
+	for i in range(running.size() - 1, -1, -1):
+		if not is_pinned(running[i]):
+			return running[i]
+	return null
 
 
 func servers() -> Array[Server]:
@@ -74,6 +137,14 @@ func servers() -> Array[Server]:
 		if is_instance_valid(d) and d is Server:
 			found.append(d)
 	return found
+
+
+func has_room() -> bool:
+	return servers().any(func(s: Server) -> bool: return s.has_room())
+
+
+func current_load() -> int:
+	return servers().reduce(func(total: int, s: Server) -> int: return total + s.current_load(), 0)
 
 
 func switch(server: Server) -> void:
@@ -130,7 +201,7 @@ func help_text() -> String:
 
 
 func auto_help_text() -> String:
-	return "Auto mode starts extra servers when traffic rises past their limit, and shuts them down once traffic stays quiet. Set a server to Always to keep it running."
+	return "Auto mode adds a server when load passes the % limit, and shuts extra servers down once traffic stays quiet. Pin a server to always keep it running."
 
 
 func _pick() -> Device:

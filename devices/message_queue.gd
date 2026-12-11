@@ -36,7 +36,7 @@ func _process(_delta: float) -> void:
 		var head: Request = queue[0]
 		if GameState.clock - float(_arrived.get(head, 0.0)) < broker_time:
 			break
-		var to := _free_server()
+		var to := _free_target()
 		if to == null:
 			break
 		forwarded += 1
@@ -72,8 +72,8 @@ func drop_alert() -> String:
 func drop_cause() -> Array:
 	if _last_timeout:
 		return ["Requests timed out waiting in %s" % short_name(), "Queues hold short bursts, not long outages or sustained overload."]
-	if _free_server() == null and downstream.is_empty():
-		return ["%s had no servers to hand requests to" % short_name(), "Connect the queue to servers."]
+	if _free_target() == null and downstream.is_empty():
+		return ["%s had no servers to hand requests to" % short_name(), "Connect the queue to servers or a load balancer."]
 	return ["%s overflowed" % short_name(), "It filled faster than servers could empty it. Add servers or a faster CPU."]
 
 
@@ -86,7 +86,7 @@ func upkeep() -> int:
 
 
 func help_text() -> String:
-	return "Holds extra requests during sudden bursts and sends them to servers as room opens up. Requests that wait too long will still time out."
+	return "Wire Internet -> Message Queue -> Load Balancer or Server(s). Holds extra requests during sudden bursts and sends them on as room opens up. Requests that wait too long will still time out."
 
 
 func _spot(i: int) -> Vector3:
@@ -94,9 +94,9 @@ func _spot(i: int) -> Vector3:
 	return global_transform * (cell * GAP + Vector3(0, BASE, 0))
 
 
-func _free_server() -> Server:
-	var best: Server = null
+func _free_target() -> Device:
+	var best: Device = null
 	for d in downstream:
-		if is_instance_valid(d) and d is Server and d.has_room() and (best == null or d.current_load() < best.current_load()):
+		if is_instance_valid(d) and (d is Server or d is LoadBalancer) and d.has_room() and (best == null or d.current_load() < best.current_load()):
 			best = d
 	return best
