@@ -2,9 +2,14 @@ class_name CanvasQuad
 extends MeshInstance3D
 
 var viewport: SubViewport
+var _on_demand := false
 
 
-func setup(view: Control, pixels: Vector2i, meters: Vector2, billboard := false) -> void:
+## On demand quads only re-render when their view redraws.
+func setup(view: Control, pixels: Vector2i, meters: Vector2, billboard := false, on_demand := false) -> void:
+	_on_demand = on_demand
+	if on_demand:
+		view.draw.connect(_update_mode)
 	viewport = SubViewport.new()
 	viewport.size = pixels
 	viewport.transparent_bg = true
@@ -33,4 +38,12 @@ func _notification(what: int) -> void:
 
 func _update_mode() -> void:
 	if viewport:
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+		var on := SubViewport.UPDATE_ONCE if _on_demand else SubViewport.UPDATE_ALWAYS
+		viewport.render_target_update_mode = on if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+
+
+func resize(pixels: Vector2i, meters: Vector2) -> void:
+	viewport.size = pixels
+	for view: Control in viewport.get_children():
+		view.size = Vector2(pixels)
+	(mesh as QuadMesh).size = meters

@@ -10,17 +10,28 @@ const MENU_LAYER := 1 << 20
 var layer := LAYER
 var meters: Vector2
 var pixels: Vector2
+var solid_at: Callable ## Given a pixel, whether pointing stops there. Unset: everywhere.
+
+var _box := BoxShape3D.new()
 
 
 func setup(size_m: Vector2, size_px: Vector2) -> void:
-	meters = size_m
-	pixels = size_px
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(meters.x, meters.y, 0.01)
-	shape.shape = box
+	shape.shape = _box
 	add_child(shape)
+	resize(size_m, size_px)
+
+
+func resize(size_m: Vector2, size_px: Vector2) -> void:
+	meters = size_m
+	pixels = size_px
+	_box.size = Vector3(meters.x, meters.y, 0.01)
+
+
+## Whether a pointer hitting this point stops here, rather than passing through.
+func catches(point: Vector3) -> bool:
+	return not solid_at.is_valid() or solid_at.call(_to_pixels(point))
 
 
 func set_enabled(on: bool) -> void:
