@@ -85,8 +85,16 @@ func upkeep() -> int:
 	return 60
 
 
+func has_room() -> bool:
+	return queue.size() + in_flight < capacity
+
+
+func current_load() -> int:
+	return queue.size() + in_flight
+
+
 func help_text() -> String:
-	return "Wire Internet -> Message Queue -> Load Balancer or Server(s). Holds extra requests during sudden bursts and sends them on as room opens up. Requests that wait too long will still time out."
+	return "Wire Internet -> Message Queue -> Server(s) or Load Balancer, or place it after a Load Balancer. Holds extra requests during sudden bursts and sends them on as room opens up. Requests that wait too long will still time out."
 
 
 func _spot(i: int) -> Vector3:

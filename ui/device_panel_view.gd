@@ -187,15 +187,10 @@ func _draw_load_balancer(balancer: LoadBalancer, top: int) -> void:
 	_draw_stat("Running cost", "%d/min" % cost, Vector2(6, y))
 	y += 9
 	if balancer.auto:
-		PixelUI.text(self, "Add above", Vector2(6, y + 1), 1, PixelUI.DIM)
-		for up in [false, true]:
-			var area := Rect2i(58 + (42 if up else 0), y - 1, 11, 9)
-			_button(area, DeviceSetting.toggle(&"next", func() -> bool: return false, func(_on: bool) -> void: balancer.step_scale_pct(up)), 0, PixelUI.LINE, false)
-			PixelUI.icon(self, &"next" if up else &"back", Vector2(area.get_center()), 1, Color.WHITE)
-		PixelUI.text_centered(self, "%d%%" % balancer.scale_up_pct, Vector2(84, y + 1), 1, PixelUI.GOLD)
-		_draw_help_circle(Vector2(GRID.x - 13, y + 3.5), "auto")
-		y += 12
 		PixelUI.text(self, balancer.last_action, Vector2(6, y), 1, PixelUI.DIM)
+		_draw_help_circle(Vector2(GRID.x - 13, y + 3.5), "auto")
+		y += 10
+		PixelUI.text(self, "Add above", Vector2(THRESHOLD_X + 8, y), 1, PixelUI.DIM)
 		y += 9
 	PixelUI.cells(self, 4, y, GRID.x - 8, 1, Color(1, 1, 1, 0.12))
 	y += 4
@@ -213,8 +208,9 @@ func _draw_load_balancer(balancer: LoadBalancer, top: int) -> void:
 
 func _draw_link(balancer: LoadBalancer, link: Device, y: int) -> void:
 	var server: Server = link as Server
-	var on := server != null and (server.alive or server.starting())
-	var light := PixelUI.DIM if not on else (PartVisuals.AMBER if server.starting() or server.draining else PartVisuals.GREEN)
+	var mq: MessageQueue = link as MessageQueue
+	var on := (server != null and (server.alive or server.starting())) or mq != null
+	var light := PixelUI.DIM if not on else (PartVisuals.AMBER if server != null and (server.starting() or server.draining) else PartVisuals.GREEN)
 	var dot := Rect2i(6, y - 1, 9, 9)
 	if server and not balancer.auto:
 		_button(dot, DeviceSetting.toggle(&"power", func() -> bool: return server.alive, func(_on: bool) -> void: balancer.switch(server)), 0, light, true)
@@ -222,10 +218,14 @@ func _draw_link(balancer: LoadBalancer, link: Device, y: int) -> void:
 		PixelUI.box(self, dot, light, Color(light, 0.2))
 	PixelUI.cells(self, 9, y + 2, 3, 3, light)
 	PixelUI.text(self, link.short_name(), Vector2(19, y + 1), 1, Color.WHITE)
+	if mq:
+		var q := str(mq.queue.size())
+		PixelUI.text(self, q, Vector2(GRID.x - 6 - PixelUI.width(q), y + 1), 1, Color.WHITE)
+		return
 	if server == null:
 		return
 	if balancer.auto:
-		_draw_pin(balancer, server, y)
+		_draw_threshold(balancer, server, y)
 	var state := _link_state(balancer, server)
 	if not state.is_empty():
 		PixelUI.text(self, state, Vector2(GRID.x - 6 - PixelUI.width(state), y + 1), 1, PixelUI.DIM if state == "Off" else PartVisuals.AMBER)
@@ -238,12 +238,14 @@ func _draw_link(balancer: LoadBalancer, link: Device, y: int) -> void:
 			PixelUI.cells(self, 70 + c * 5, y + 1, 4, 5, PartVisuals.GREEN if c < count else OFF)
 
 
-func _draw_pin(balancer: LoadBalancer, server: Server, y: int) -> void:
-	var pinned := balancer.is_pinned(server)
-	var area := Rect2i(THRESHOLD_X + 4, y - 1, 34, 9)
-	var color := PixelUI.GREEN if pinned else PixelUI.DIM
-	_button(area, DeviceSetting.toggle(&"pin", func() -> bool: return pinned, func(_on: bool) -> void: balancer.toggle_pin(server)), 0, color, pinned)
-	PixelUI.text_centered(self, "Always" if pinned else "Auto", Vector2(area.get_center().x, y + 1), 1, Color.WHITE if pinned else PixelUI.DIM)
+func _draw_threshold(balancer: LoadBalancer, server: Server, y: int) -> void:
+	var pct := balancer.threshold_pct(server)
+	for up in [false, true]:
+		var area := Rect2i(THRESHOLD_X + (46 if up else 0), y - 1, 9, 9)
+		_button(area, DeviceSetting.toggle(&"next", func() -> bool: return false, func(_on: bool) -> void: balancer.step_threshold_pct(server, up)), 0, PixelUI.LINE, false)
+		PixelUI.icon(self, &"next" if up else &"back", Vector2(area.get_center()), 1, Color.WHITE)
+	var label := "Always" if pct == 0 else "%d%%" % pct
+	PixelUI.text_centered(self, label, Vector2(THRESHOLD_X + 27.5, y + 1), 1, PixelUI.GREEN if pct == 0 else PixelUI.GOLD)
 
 
 func _link_state(balancer: LoadBalancer, server: Server) -> String:

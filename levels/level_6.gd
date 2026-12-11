@@ -19,7 +19,7 @@ func begin() -> void:
 	door.get_share = 1.0
 	var lb := balancer()
 	if lb and not lb.servers().is_empty():
-		lb.set_pinned(lb.servers()[0], true)
+		lb.set_threshold_pct(lb.servers()[0], 0)
 	goals = [success_goal(100 - fail_percent), coins_goal(coin_goal), survive_goal()]
 	new_beat()
 

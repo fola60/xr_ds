@@ -333,9 +333,15 @@ func balancer() -> LoadBalancer:
 
 func served() -> Array[Server]:
 	var found: Array[Server] = []
-	var frontier: Array[Node3D] = [door.source] if is_instance_valid(door.source) else []
+	var seen: Array[Node3D] = []
+	var frontier: Array[Node3D] = []
+	if is_instance_valid(door.source):
+		frontier.append(door.source)
 	while not frontier.is_empty():
 		var node: Node3D = frontier.pop_front()
+		if node in seen:
+			continue
+		seen.append(node)
 		if node is Server and node.alive and node not in found:
 			found.append(node)
 		elif Wiring.fans_out(node):

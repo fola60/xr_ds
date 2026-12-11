@@ -53,7 +53,7 @@ static func can_link(from: Node3D, to: Node3D) -> bool:
 	if from is UserDoor:
 		return to is Server or to is LoadBalancer or to is MessageQueue
 	if from is LoadBalancer:
-		return to is Server
+		return to is Server or to is MessageQueue
 	if from is MessageQueue:
 		return to is Server or to is LoadBalancer
 	if from is Server:
@@ -71,7 +71,26 @@ func can_plug(plug: Plug, to: Device) -> bool:
 	var from := plug.source
 	if not is_instance_valid(from) or from == to or not can_link(from, to):
 		return false
-	return not (fans_out(from) and to in from.downstream)
+	if fans_out(from) and to in from.downstream:
+		return false
+	return not _reaches(to, from)
+
+
+func _reaches(start: Device, target: Node3D) -> bool:
+	var seen: Array[Node3D] = []
+	var frontier: Array[Node3D] = [start]
+	while not frontier.is_empty():
+		var node: Node3D = frontier.pop_front()
+		if node == target:
+			return true
+		if node in seen:
+			continue
+		seen.append(node)
+		if node is Device:
+			for d in node.downstream:
+				if is_instance_valid(d):
+					frontier.append(d)
+	return false
 
 
 func socket_near(plug: Plug, point: Vector3) -> Socket:
