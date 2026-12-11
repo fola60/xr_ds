@@ -5,7 +5,7 @@ extends DropTarget
 
 
 func can_accept(item: Holdable) -> bool:
-	return item is PartCard or item is DeviceGrip
+	return item is PartCard or (item is DeviceGrip and (item as DeviceGrip).device() != null)
 
 
 func accept(item: Holdable) -> void:

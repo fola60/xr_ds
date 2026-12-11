@@ -39,18 +39,31 @@ func _process(delta: float) -> void:
 func plan() -> void:
 	_planned = true
 	_anchor_count = _tracked_anchors()
+	if _anchor_count > XRMode.room_anchors:
+		for key in XRMode.room_fixtures.keys():
+			if not XRMode.manual_fixtures.get(key, false):
+				XRMode.room_fixtures.erase(key)
+		XRMode.room_anchors = _anchor_count
 	scan()
 	var items: Array[Placeable] = []
 	for item: Placeable in get_tree().get_nodes_in_group(&"placeables"):
-		item.placed = item.pinned
-		if not item.pinned:
-			item.go_home()
+		var fixture := item.body is UserDoor or item.body is Store
+		if fixture and XRMode.room_fixtures.has(item.body.name):
+			item.body.global_transform = XRMode.room_fixtures[item.body.name]
+			item.pinned = true
+			item.placed = true
+		else:
+			item.placed = item.pinned
+			if not item.pinned:
+				item.go_home()
 		items.append(item)
 	items.sort_custom(func(a: Placeable, b: Placeable) -> bool:
 		return a.on_wall and not b.on_wall or a.on_wall == b.on_wall and a.half_width > b.half_width)
 	for item in items:
 		if not item.placed:
 			settle(item, item.body.global_position, true)
+		if item.body is UserDoor or item.body is Store:
+			XRMode.room_fixtures[item.body.name] = item.body.global_transform
 
 
 ## collects tracked wall table frame and furniture anchors and marks blocked wall spans

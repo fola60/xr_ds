@@ -4,6 +4,9 @@ extends Node
 var is_xr := false
 var passthrough := false
 var interface: XRInterface
+var room_fixtures: Dictionary = {}
+var manual_fixtures: Dictionary = {}
+var room_anchors := 0
 
 
 func _ready() -> void:

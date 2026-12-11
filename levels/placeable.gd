@@ -20,7 +20,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	home = body.transform
-	if body is Device:
+	if body is Device or body is UserDoor or body is Store:
 		grip = DeviceGrip.new()
 		grip.placeable = self
 		add_child(grip)
@@ -42,6 +42,14 @@ func lift() -> void:
 func drop_at(point: Vector3) -> void:
 	var planner := _planner()
 	planner.scan()
+	if body is UserDoor or body is Store:
+		var wall: Variant = planner.wall_spot(self, point)
+		if wall != null and Vector2(wall.origin.x - point.x, wall.origin.z - point.z).length() <= 0.6:
+			body.global_transform = wall
+		placed = true
+		XRMode.room_fixtures[body.name] = body.global_transform
+		XRMode.manual_fixtures[body.name] = true
+		return
 	planner.settle(self, point)
 
 

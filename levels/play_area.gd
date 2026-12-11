@@ -18,7 +18,7 @@ var _waited := 0.0
 func _ready() -> void:
 	add_child(planner)
 	if XRMode.is_xr:
-		GameInput.recenter_requested.connect(_wait_for_head)
+		GameInput.recenter_requested.connect(_recenter)
 		_wait_for_head()
 
 
@@ -37,6 +37,15 @@ func place() -> void:
 	global_transform = Transform3D(Basis.looking_at(player.get_forward(), Vector3.UP), feet)
 	planner.plan()
 	placed.emit()
+
+
+func _recenter() -> void:
+	XRMode.room_fixtures.clear()
+	XRMode.manual_fixtures.clear()
+	for item: Placeable in get_tree().get_nodes_in_group(&"placeables"):
+		if item.body is UserDoor or item.body is Store:
+			item.pinned = false
+	_wait_for_head()
 
 
 func _wait_for_head() -> void:

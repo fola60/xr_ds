@@ -33,14 +33,18 @@ func _ready() -> void:
 	_fit.call_deferred()
 
 
-func device() -> Device:
+func body() -> Node3D:
 	return placeable.body
+
+
+func device() -> Device:
+	return placeable.body as Device
 
 
 func picked_up(by: Holder) -> void:
 	super(by)
 	placeable.lift()
-	global_transform = Transform3D(_upright(device().global_basis), by.global_position)
+	global_transform = Transform3D(_upright(body().global_basis), by.global_position)
 	_apply_shape()
 
 
@@ -48,34 +52,40 @@ func release(from: Vector3) -> void:
 	super(from)
 	freeze = true
 	_apply_shape()
-	var body := device()
-	body.global_transform = Transform3D(_upright(global_basis), global_position)
-	placeable.drop_at(global_position)
+	var target := body()
+	var pos := Vector3(global_position.x, 0.0, global_position.z) if (target is UserDoor or target is Store) else global_position
+	target.global_transform = Transform3D(_upright(global_basis), pos)
+	placeable.drop_at(pos)
 
 
 func exclusions() -> Array[RID]:
 	var found: Array[RID] = [get_rid()]
-	for node in device().find_children("*", "CollisionObject3D", true, false):
+	for node in body().find_children("*", "CollisionObject3D", true, false):
 		found.append((node as CollisionObject3D).get_rid())
 	return found
 
 
 func _process(_delta: float) -> void:
-	var body := device()
+	var target := body()
 	if holder:
 		var basis := _upright(global_basis).scaled(Vector3.ONE * _hold_scale())
-		body.global_transform = Transform3D(basis, global_position - basis * _center)
+		target.global_transform = Transform3D(basis, global_position - basis * _center)
 	else:
-		global_transform = body.global_transform
+		global_transform = target.global_transform
 
 
 func _fit() -> void:
-	var body := device()
-	var inverse := body.global_transform.affine_inverse()
+	var target := body()
+	if target is Store:
+		_size = Vector3(0.55, 0.16, 0.12)
+		_center = Vector3(0.0, 1.35, 0.02)
+		_apply_shape()
+		return
+	var inverse := target.global_transform.affine_inverse()
 	var box := AABB()
 	var found := false
-	for node in body.find_children("*", "MeshInstance3D", true, false):
-		if node is CanvasQuad or not (node as Node3D).is_visible_in_tree() or _in_ui(node, body):
+	for node in target.find_children("*", "MeshInstance3D", true, false):
+		if node is CanvasQuad or not (node as Node3D).is_visible_in_tree() or _in_ui(node, target):
 			continue
 		var part := inverse * (node as MeshInstance3D).global_transform * (node as MeshInstance3D).get_aabb()
 		box = part if not found else box.merge(part)

@@ -235,10 +235,8 @@ class _View extends Control:
 			var color := PixelUI.GREEN if i == current else PixelUI.LINE
 			_button(area, i, color)
 			if Progress.endless(i):
-				PixelUI.icon(self, &"endless", Vector2(area.get_center()) + Vector2(0, -9), 2, color)
+				PixelUI.icon(self, &"endless", Vector2(area.get_center()) + Vector2(0, -6), 2, color)
 				PixelUI.text_centered(self, title, Vector2(area.get_center().x, area.end.y - 9), 1, color)
-				if Progress.best_time() > 0.0:
-					PixelUI.text_centered(self, LevelMenu.clock(Progress.best_time()), Vector2(area.get_center().x, area.position.y + 25), 1, PartVisuals.AMBER)
 				continue
 			PixelUI.text_centered(self, str(i + 1), Vector2(area.get_center().x, area.position.y + 6), 3, color)
 			PixelUI.text_centered(self, title, Vector2(area.get_center().x, area.end.y - 9), 1, color)
