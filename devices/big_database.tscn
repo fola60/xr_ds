@@ -6,17 +6,13 @@
 [node name="BigDatabase" type="Node3D"]
 script = ExtResource("1_db")
 title = "Big Database"
+help = "A larger shared database that handles more requests at once and stores more user data, keeping servers in sync under heavier load."
+cost_per_minute = 360
 accent = Color(1, 0.72, 0.25, 1)
 connections = 6
 max_queue = 24
+storage = 2000
 
 [node name="Discs" parent="." instance=ExtResource("2_model")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="Label3D" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.100, 0)
-pixel_size = 0.0025
-billboard = 1
-vertical_alignment = 2
-font_size = 32
-outline_size = 8

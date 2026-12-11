@@ -1,7 +1,8 @@
 class_name Cache
 extends Device
+## In-memory LRU read cache placed between servers and a Database; serves hot GETs in hit_time and forwards misses/POSTs.
 
-@export var capacity := 20
+@export var capacity := 40
 @export var hit_time := 0.03
 
 var hits := 0
@@ -10,12 +11,6 @@ var dropped := 0
 
 var _keys: Array = []
 var _working: Array[Dictionary] = []
-
-@onready var _label: Label3D = $Label3D
-
-
-func _ready() -> void:
-	_refresh()
 
 
 func _process(delta: float) -> void:
@@ -46,7 +41,6 @@ func receive(req: Request) -> void:
 			dropped += 1
 			request_dropped.emit(self, req.payload)
 			req.queue_free()
-	_refresh()
 
 
 func database() -> Database:
@@ -60,8 +54,24 @@ func hit_rate() -> float:
 	return float(hits) / maxi(1, hits + misses)
 
 
+func drop_alert() -> String:
+	return "No database"
+
+
+func drop_cause() -> Array:
+	return ["%s had no database behind it" % short_name(), "Connect the cache to a database."]
+
+
 func display_name() -> String:
 	return "Cache"
+
+
+func upkeep() -> int:
+	return 120
+
+
+func help_text() -> String:
+	return "Place between your servers and a Database. It remembers popular data for quick replies, while new or rare requests still go to the Database."
 
 
 func _remember(key) -> void:
@@ -70,6 +80,3 @@ func _remember(key) -> void:
 	if _keys.size() > capacity:
 		_keys.pop_front()
 
-
-func _refresh() -> void:
-	_label.text = "Cache\nhit rate %d%%" % roundi(100.0 * hit_rate())
