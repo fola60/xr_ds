@@ -1,7 +1,8 @@
 class_name RoomPlanner
 extends Node
+## scans scene anchors and places walls tables and floor items without overlap
 
-const GAP := 0.1
+const GAP := 0.25
 const FURNITURE_DEPTH := 0.8
 const FRAME_DEPTH := 0.15
 const BEHIND_WALL := 0.3
@@ -52,6 +53,7 @@ func plan() -> void:
 			settle(item, item.body.global_position, true)
 
 
+## collects tracked wall table frame and furniture anchors and marks blocked wall spans
 func scan() -> void:
 	_walls.clear()
 	_tables.clear()
@@ -81,6 +83,7 @@ func scan() -> void:
 			_block(wall, corners, FURNITURE_DEPTH)
 
 
+## places an item on the nearest free wall table or floor spot
 func settle(item: Placeable, near: Vector3, any_table := false) -> void:
 	var spot: Variant
 	if item.on_wall:
@@ -141,6 +144,7 @@ func table_spot(item: Placeable, near: Vector3, any_table: bool) -> Variant:
 	return best
 
 
+## searches outward in concentric rings for an unobstructed floor point
 func floor_spot(item: Placeable, near: Vector3) -> Transform3D:
 	var spot := item.body.global_transform
 	for ring in SEARCH_RINGS + 1:
@@ -156,6 +160,7 @@ func floor_spot(item: Placeable, near: Vector3) -> Transform3D:
 	return spot
 
 
+## intersects a ray against the floor tables and walls
 func ray_point(from: Vector3, dir: Vector3) -> Variant:
 	var best_t := INF
 	if dir.y < -0.01:

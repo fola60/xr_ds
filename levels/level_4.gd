@@ -1,37 +1,58 @@
 extends Level
+## Level 4 (Caching): teaches caching and Little's law using skewed heavy GETs that pile up in server RAM behind a slow DB.
 
-@export var low_rate := 1.5
-@export var high_rate := 10.0
-@export var wave_time := 60.0
-@export var waves := 3
-@export var upkeep := 15.0
-@export var goal := 4800
+enum Beat { INTRO, CALM, RUSH }
 
-var _owed := 0.0
+@export var get_share := 0.9
+@export var key_skew := 4.0
+@export var request_mb := 250.0
+@export var calm_rate := 2.0
+@export var calm_time := 20.0
+@export var rush_rate := 4.0
+@export var rush_ramp := 20.0
+@export var fast_time := 30.0
+
+var beat := Beat.INTRO
+
+
+func brief() -> String:
+	return "Requests are heavy and most ask for the same popular users. A slow database makes requests pile up in server memory.\nGet median latency under 0.7s for 30s."
 
 
 func begin() -> void:
-	door.get_share = 1.0
+	door.get_share = get_share
+	door.key_skew = key_skew
+	door.request_mb = request_mb
+	door.needs_data = true
+	var in_rush := func() -> bool: return beat == Beat.RUSH and time_in_beat >= rush_ramp
+	var fast := func() -> bool: return in_rush.call() and not GameState.recent.is_empty() and GameState.percentiles[50] <= p50_target
+	var shown := func() -> String: return "%.2fs" % GameState.percentiles[50] if in_rush.call() else "Waiting for rush"
+	goals = [Goal.new("Median latency under %.1fs" % p50_target, fast, shown, fast_time), survive_goal()]
+	_enter(Beat.INTRO)
+
+
+func watch_metrics() -> Array[Dictionary]:
+	return [
+		watch_latency("MED", GameState.percentiles[50], p50_target),
+		watch_latency("99%", GameState.percentiles[99], GameState.sla_targets[99]),
+	]
+
+
+func step(_delta: float) -> void:
+	match beat:
+		Beat.INTRO:
+			if time_in_beat >= intro_time:
+				_enter(Beat.CALM)
+		Beat.CALM:
+			if time_in_beat >= calm_time:
+				_enter(Beat.RUSH)
+
+
+func _enter(next: Beat) -> void:
+	beat = next
 	new_beat()
-	for s in servers():
-		s.server_name += "\n%d coins/s" % upkeep
-
-
-func step(delta: float) -> void:
-	if time_in_beat < intro_time:
-		return
-	var t := time_in_beat - intro_time
-	door.rate = lerpf(low_rate, high_rate, 0.5 - 0.5 * cos(TAU * t / wave_time))
-	_owed += delta * upkeep * servers().filter(func(s: Server) -> bool: return s.alive).size()
-	GameState.coins -= int(_owed)
-	_owed -= int(_owed)
-	if GameState.coins < 0:
-		fail("Out of coins")
-
-
-func goal_met() -> bool:
-	return GameState.coins >= goal
-
-
-func goal_text() -> String:
-	return "Needed %d coins" % goal
+	match next:
+		Beat.CALM:
+			door.rate = calm_rate
+		Beat.RUSH:
+			door.ramp_to(rush_rate, rush_ramp)

@@ -5,18 +5,10 @@
 [ext_resource type="PackedScene" path="res://requests/user_door.tscn" id="3_door"]
 [ext_resource type="Script" path="res://ui/sla_board.gd" id="4_jar"]
 [ext_resource type="PackedScene" path="res://store/store.tscn" id="5_store"]
-[ext_resource type="Script" uid="uid://cfgo5dy3o1jdj" path="res://store/shop_item.gd" id="6_shopitem"]
-[ext_resource type="Resource" path="res://store/items/cpu_1core_2ghz.tres" id="7_cpu"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="8_player"]
 [ext_resource type="Script" path="res://levels/play_area.gd" id="9_area"]
 [ext_resource type="Script" path="res://levels/placeable.gd" id="11_place"]
-[ext_resource type="Script" path="res://store/coin_jar.gd" id="14_coins"]
-[ext_resource type="PackedScene" path="res://devices/load_balancer.tscn" id="20_lb"]
-[ext_resource type="Resource" path="res://parts/cpu_1core_2ghz.tres" id="21_fastcpu"]
-[ext_resource type="Resource" path="res://store/items/server.tres" id="22_item_server"]
-[ext_resource type="Resource" path="res://store/items/load_balancer.tres" id="23_item_lb"]
-[ext_resource type="Resource" path="res://store/items/database.tres" id="24_item_db"]
-[ext_resource type="Resource" path="res://store/items/big_database.tres" id="25_item_bigdb"]
+[ext_resource type="Resource" path="res://parts/cpu_2core_1ghz.tres" id="21_fastcpu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gwceb"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -41,7 +33,9 @@ size = Vector3(30, 0.2, 30)
 
 [node name="Level2" type="Node3D"]
 script = ExtResource("1_level")
+starting_coins = 200
 next_level = "res://levels/level_3.tscn"
+p50_target = 0.55
 survive_time = 150.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
@@ -85,19 +79,14 @@ rate = 0.5
 
 [node name="Placeable" type="Node3D" parent="PlayArea/Users"]
 script = ExtResource("11_place")
-half_width = 0.55
+half_width = 1.2
 
 [node name="SlaBoard" type="Node3D" parent="PlayArea/Users"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43, 0, 0.05)
 script = ExtResource("4_jar")
 
-[node name="CoinJar" type="Node3D" parent="PlayArea/Users"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0.12)
-script = ExtResource("14_coins")
-
 [node name="Store" parent="PlayArea" unique_id=959150750 instance=ExtResource("5_store")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.5, 0, -0.6)
-enabled = Array[ExtResource("6_shopitem")]([ExtResource("22_item_server"), ExtResource("23_item_lb")])
 
 [node name="Placeable" type="Node3D" parent="PlayArea/Store"]
 script = ExtResource("11_place")

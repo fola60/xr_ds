@@ -1,5 +1,6 @@
 class_name PlayArea
 extends Node3D
+## waits for tracked head height then aligns the play space and runs the room planner
 
 signal placed
 

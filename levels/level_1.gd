@@ -1,29 +1,38 @@
 extends Level
+## Level 1 (Scale up): teaches vertical scaling by ramping traffic until a 1-core server overloads.
 
 enum Beat { INTRO, CALM, BUSY, OVERLOAD, DRAIN, CEILING }
 
-@export var calm_rate := 1.0
-@export var calm_time := 30.0
-@export var busy_rate := 2.2
-@export var busy_ramp := 60.0
-@export var overload_rate := 2.9
-@export var overload_ramp := 30.0
-@export var drain_time := 20.0
-@export var ceiling_rate := 6.0
-@export var ceiling_ramp := 60.0
+@export var calm_rate := 1.8
+@export var calm_time := 6.0
+@export var busy_rate := 3.2
+@export var busy_ramp := 15.0
+@export var overload_rate := 3.6
+@export var overload_ramp := 15.0
+@export var drain_time := 10.0
+@export var ceiling_rate := 4.5
+@export var ceiling_ramp := 25.0
+@export var fast_time := 8.0
 
 var beat := Beat.INTRO
-
-var _starting_ghz := 0.0
 var _boosted := false
 
-@onready var _server: Server = $PlayArea/Server
+
+func brief() -> String:
+	return "Traffic is picking up, and your server is getting overloaded.\nUpgrade your server to keep median latency under 0.50s and survive 1:15."
 
 
 func begin() -> void:
-	_starting_ghz = _server.cpu.clock_ghz
 	door.get_share = 1.0
+	goals = [Goal.new("Median under %.2fs" % p50_target, _fast, Callable(), fast_time), survive_goal()]
 	_enter(Beat.INTRO)
+
+
+func watch_metrics() -> Array[Dictionary]:
+	return [
+		watch_latency("MED", GameState.percentiles[50], p50_target),
+		watch_latency("99%", GameState.percentiles[99], GameState.sla_targets[99]),
+	]
 
 
 func step(_delta: float) -> void:
@@ -41,11 +50,15 @@ func step(_delta: float) -> void:
 				_boosted = true
 				door.ramp_to(busy_rate * 1.15, 20.0)
 		Beat.OVERLOAD:
-			if _server.cpu.clock_ghz > _starting_ghz:
+			if _fast():
 				_enter(Beat.DRAIN)
 		Beat.DRAIN:
 			if time_in_beat >= drain_time:
 				_enter(Beat.CEILING)
+
+
+func _fast() -> bool:
+	return (beat > Beat.BUSY or (beat == Beat.BUSY and time_in_beat >= 10.0)) and not GameState.recent.is_empty() and GameState.percentiles[50] <= p50_target
 
 
 func _enter(next: Beat) -> void:

@@ -2,4 +2,4 @@ extends Node
 
 
 func _ready() -> void:
-	get_tree().change_scene_to_file.call_deferred(Progress.LEVELS[Progress.unlocked()].path)
+	get_tree().change_scene_to_file.call_deferred(Progress.LEVELS[0].path)

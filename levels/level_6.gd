@@ -1,39 +1,34 @@
 extends Level
+## Level 6 (Auto scaling): teaches elastic capacity on a 1..16 req/s cosine wave under an average upkeep budget.
 
-@export var rate := 2.0
-@export var calm_time := 20.0
-@export var crash_every := 25.0
-@export var downtime := 12.0
+@export var low_rate := 1.0
+@export var peak_rate := 16.0
+@export var wave_time := 120.0
+@export var peakiness := 2.0
+@export var cost_limit := 670
+@export var fail_percent := 5
 
-var _next_crash := 0.0
-var _crashed: Server
-var _down_left := 0.0
+var _clock := 0.0
+
+
+func brief() -> String:
+	return "Traffic rises and falls in big waves up to 16/s. Leaving all 4 servers on costs too much; too few drops requests at the peak.\nUse Auto scaling to keep cost under 670/min and failures under 5%."
 
 
 func begin() -> void:
 	door.get_share = 1.0
+	goals = [success_goal(100 - fail_percent), cost_goal(cost_limit), survive_goal()]
 	new_beat()
-	_next_crash = intro_time + calm_time
+
+
+func watch_metrics() -> Array[Dictionary]:
+	return [
+		watch_success(100 - fail_percent),
+		watch_cost(cost_limit),
+	]
 
 
 func step(delta: float) -> void:
-	if time_in_beat >= intro_time and door.rate == 0.0:
-		door.rate = rate
-	if _crashed:
-		_down_left -= delta
-		if _down_left <= 0.0 or not is_instance_valid(_crashed):
-			if is_instance_valid(_crashed):
-				_crashed.set_alive(true)
-			_crashed = null
-		return
-	if time_in_beat < _next_crash:
-		return
-	var targets := served()
-	if targets.is_empty():
-		_next_crash += 5.0
-		return
-	_crashed = targets.pick_random()
-	_crashed.set_alive(false, "Hardware failure")
-	_down_left = downtime
-	_next_crash = time_in_beat + downtime + crash_every
-
+	_clock += delta
+	var t := _clock - intro_time
+	door.rate = 0.0 if t < 0.0 else lerpf(low_rate, peak_rate, pow(0.5 - 0.5 * cos(TAU * t / wave_time), peakiness))

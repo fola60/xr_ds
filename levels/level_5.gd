@@ -1,51 +1,55 @@
 extends Level
+## Level 5 (Replicas): teaches redundancy and shared state by crashing a random server every 25s for 12s.
 
-enum Beat { INTRO, CALM, GROW, CACHED }
+@export var rate := 2.5
+@export var get_share := 0.7
+@export var calm_time := 20.0
+@export var crash_every := 25.0
+@export var downtime := 12.0
 
-@export var get_share := 0.9
-@export var key_skew := 3.0
-@export var calm_rate := 5.0
-@export var calm_time := 25.0
-@export var grow_rate := 11.0
-@export var grow_ramp := 40.0
+var _next_crash := 0.0
+var _crashed: Server
+var _down_left := 0.0
 
-var beat := Beat.INTRO
 
+func brief() -> String:
+	return "Users read and write shared data, and hardware fails every 25 seconds for 12 seconds.\nKeep failures under 10% without losing user data."
 
 
 func begin() -> void:
 	door.get_share = get_share
-	door.key_skew = key_skew
-	_enter(Beat.INTRO)
+	door.needs_data = true
+	goals = [success_goal(90), survive_goal()]
+	new_beat()
+	_next_crash = intro_time + calm_time
+
+
+func watch_metrics() -> Array[Dictionary]:
+	return [
+		watch_success(90),
+		watch_users(),
+	]
 
 
 func step(delta: float) -> void:
-	match beat:
-		Beat.INTRO:
-			if time_in_beat >= intro_time:
-				_enter(Beat.CALM)
-		Beat.CALM:
-			if time_in_beat >= calm_time:
-				_enter(Beat.GROW)
-		Beat.GROW:
-			if _cached():
-				_enter(Beat.CACHED)
-
-
-func _cached() -> bool:
-	var all := served()
-	for s in all:
-		var store := s.data_store()
-		if not (store is Cache and (store as Cache).database()):
-			return false
-	return not all.is_empty()
-
-
-func _enter(next: Beat) -> void:
-	beat = next
-	new_beat(next == Beat.GROW or next == Beat.CACHED)
-	match next:
-		Beat.CALM:
-			door.rate = calm_rate
-		Beat.GROW:
-			door.ramp_to(grow_rate, grow_ramp)
+	if time_in_beat >= intro_time and door.rate == 0.0:
+		door.rate = rate
+	if _crashed:
+		_down_left -= delta
+		if _down_left <= 0.0 or not is_instance_valid(_crashed):
+			if is_instance_valid(_crashed):
+				_crashed.set_alive(true)
+			_crashed = null
+		return
+	if time_in_beat < _next_crash:
+		return
+	var targets := served()
+	if targets.is_empty():
+		targets = servers().filter(func(s: Server) -> bool: return s.alive)
+	if targets.is_empty():
+		_next_crash += 5.0
+		return
+	_crashed = targets.pick_random()
+	_crashed.crash("Hardware failure", downtime)
+	_down_left = downtime
+	_next_crash = time_in_beat + downtime + crash_every
