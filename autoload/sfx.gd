@@ -1,10 +1,11 @@
 extends Node
 
 const POOL := 6
-const VARIED := [&"grab", &"drop", &"hover", &"press", &"plug", &"unplug"]
+const VARIED := [&"grab", &"drop", &"hover", &"press", &"plug", &"unplug", &"process"]
 const VOLUME := {
 	&"grab": -6.0, &"drop": -6.0, &"accept": -5.0, &"hover": -9.0, &"press": -3.0, &"fail": -6.0,
 	&"menu_open": -11.0, &"menu_close": -11.0, &"plug": -12.0, &"unplug": -12.0, &"complete": -10.0, &"fail_level": -12.0,
+	&"beep": -16.0, &"process": -22.0,
 }
 
 var _streams := {}
