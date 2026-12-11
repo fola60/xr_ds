@@ -13,6 +13,7 @@ const POP_GAP := 0.12
 
 var in_flight := 0 ## Requests sent here that haven't arrived yet.
 var last_drop := -INF
+var purchased := false
 
 
 func _init() -> void:

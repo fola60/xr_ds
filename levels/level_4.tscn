@@ -40,7 +40,7 @@ starting_coins = 400
 next_level = "res://levels/level_5.tscn"
 p50_target = 0.7
 p99_target = 1.5
-survive_time = 150.0
+survive_time = 90.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
 environment = SubResource("Environment_3sk1a")

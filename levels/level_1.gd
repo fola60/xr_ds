@@ -4,33 +4,33 @@ extends Level
 enum Beat { INTRO, CALM, BUSY, OVERLOAD, DRAIN, CEILING }
 
 @export var calm_rate := 1.8
-@export var calm_time := 6.0
+@export var calm_time := 4.0
 @export var busy_rate := 3.2
-@export var busy_ramp := 15.0
+@export var busy_ramp := 10.0
 @export var overload_rate := 3.6
-@export var overload_ramp := 15.0
-@export var drain_time := 10.0
+@export var overload_ramp := 10.0
+@export var drain_time := 6.0
 @export var ceiling_rate := 4.5
-@export var ceiling_ramp := 25.0
-@export var fast_time := 8.0
+@export var ceiling_ramp := 15.0
+@export var fast_time := 6.0
 
 var beat := Beat.INTRO
 var _boosted := false
 
 
 func brief() -> String:
-	return "Traffic is picking up, and your server is getting overloaded.\nUpgrade your server to keep median latency under 0.50s and survive 1:15."
+	return "Traffic is picking up, and your server is getting overloaded.\nUpgrade your server to keep average latency under 0.50s and survive 0:45."
 
 
 func begin() -> void:
 	door.get_share = 1.0
-	goals = [Goal.new("Median under %.2fs" % p50_target, _fast, Callable(), fast_time), survive_goal()]
+	goals = [Goal.new("Average under %.2fs" % p50_target, _fast, Callable(), fast_time), survive_goal()]
 	_enter(Beat.INTRO)
 
 
 func watch_metrics() -> Array[Dictionary]:
 	return [
-		watch_latency("MED", GameState.percentiles[50], p50_target),
+		watch_latency("AVG", GameState.percentiles[50], p50_target),
 		watch_latency("99%", GameState.percentiles[99], GameState.sla_targets[99]),
 	]
 
@@ -58,7 +58,7 @@ func step(_delta: float) -> void:
 
 
 func _fast() -> bool:
-	return (beat > Beat.BUSY or (beat == Beat.BUSY and time_in_beat >= 10.0)) and not GameState.recent.is_empty() and GameState.percentiles[50] <= p50_target
+	return (beat > Beat.BUSY or (beat == Beat.BUSY and time_in_beat >= 6.0)) and not GameState.recent.is_empty() and GameState.percentiles[50] <= p50_target
 
 
 func _enter(next: Beat) -> void:

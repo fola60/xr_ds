@@ -83,14 +83,15 @@ func sell(thing: Node3D) -> void:
 	if thing is PartCard:
 		value = thing.part.price
 	elif thing is Device:
-		for item in catalog:
-			if item.scene and item.scene.resource_path == thing.scene_file_path:
-				value = item.get_price()
-		if thing is Server:
-			if thing.broken:
-				value = 0
-			else:
-				value += thing.parts_price()
+		if thing.purchased:
+			for item in catalog:
+				if item.scene and item.scene.resource_path == thing.scene_file_path:
+					value = item.get_price()
+			if thing is Server:
+				if thing.broken:
+					value = 0
+				else:
+					value += thing.parts_price()
 		for d in get_tree().get_nodes_in_group("devices"):
 			d.disconnect_from(thing) # So nothing keeps sending to it.
 	GameState.coins += int(value * SELL_BACK)

@@ -4,31 +4,31 @@ extends Level
 enum Beat { INTRO, CALM, SALES }
 
 @export var calm_rate := 2.0
-@export var calm_time := 8.0
+@export var calm_time := 5.0
 @export var sale_rate := 18.0
-@export var sale_lengths: Array[float] = [2.0, 2.0, 2.0, 2.0, 2.0]
-@export var sale_gap := 22.0
+@export var sale_lengths: Array[float] = [2.0, 2.0, 2.0]
+@export var sale_gap := 20.0
 @export var clean_time := 50.0
-@export var cost_limit := 275
+@export var coin_goal := 250
 @export var fail_percent := 5
 
 var beat := Beat.INTRO
 
 
 func brief() -> String:
-	return "Announced flash sales will hit 9x normal traffic in 2-second bursts.\nAbsorb the bursts without dropping requests or exceeding 275/min."
+	return "Announced flash sales will hit 9x normal traffic in 2-second bursts.\nAbsorb the bursts with 95% success and finish with %d coins." % coin_goal
 
 
 func begin() -> void:
 	door.get_share = 1.0
-	goals = [success_goal(100 - fail_percent), cost_goal(cost_limit), survive_goal()]
+	goals = [success_goal(100 - fail_percent), coins_goal(coin_goal), survive_goal()]
 	_enter(Beat.INTRO)
 
 
 func watch_metrics() -> Array[Dictionary]:
 	return [
 		watch_success(100 - fail_percent),
-		watch_cost(cost_limit),
+		watch_coins(coin_goal),
 	]
 
 

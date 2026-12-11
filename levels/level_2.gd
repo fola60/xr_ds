@@ -4,19 +4,19 @@ extends Level
 enum Beat { INTRO, CALM, SURGE }
 
 @export var calm_rate := 2.5
-@export var calm_time := 15.0
+@export var calm_time := 10.0
 @export var surge_rate := 7.5
-@export var surge_ramp := 15.0
+@export var surge_ramp := 10.0
 @export var target_rate := 6.8
 @export var rate_window := 6.0
-@export var hold_time := 30.0
+@export var hold_time := 15.0
 @export var answer_within := 5.0
 
 var beat := Beat.INTRO
 
 
 func brief() -> String:
-	return "Traffic will surge to 7.5 requests/sec - more than one 2-core server can handle alone.\nKeep up while holding median latency under 0.55s for 30s."
+	return "Traffic will surge to 7.5 requests/sec - more than one 2-core server can handle alone.\nKeep up while holding average latency under 0.58s for 15s."
 
 
 func begin() -> void:
@@ -28,7 +28,7 @@ func begin() -> void:
 	var p50_text := func() -> String: return "%.2fs" % GameState.percentiles[50] if in_surge.call() else "Waiting for surge"
 	goals = [
 		Goal.new("Handle %.1f req/s" % surge_rate, rate_ok, rate_text, hold_time),
-		Goal.new("Median latency under %.2fs" % p50_target, p50_ok, p50_text, hold_time),
+		Goal.new("Average latency under %.2fs" % p50_target, p50_ok, p50_text, hold_time),
 		survive_goal(),
 	]
 	_enter(Beat.INTRO)
@@ -37,7 +37,7 @@ func begin() -> void:
 func watch_metrics() -> Array[Dictionary]:
 	return [
 		watch_rate(throughput(), target_rate, surge_rate),
-		watch_latency("MED", GameState.percentiles[50], p50_target),
+		watch_latency("AVG", GameState.percentiles[50], p50_target),
 	]
 
 

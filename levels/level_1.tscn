@@ -35,7 +35,7 @@ script = ExtResource("1_level")
 starting_coins = 100
 next_level = "res://levels/level_2.tscn"
 p50_target = 0.5
-survive_time = 75.0
+survive_time = 45.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
 environment = SubResource("Environment_3sk1a")

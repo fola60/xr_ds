@@ -13,6 +13,7 @@ const WARN := 15.0
 @export var p50_target := 1.0
 @export var p99_target := 2.5
 @export var request_timeout := GameState.DEFAULT_TIMEOUT
+@export var coin_payout := 10
 @export var survive_time := 150.0
 @export var timed := true
 
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_menu.next_chosen.connect(func() -> void: _go_to(Progress.index_of(scene_file_path) + 1))
 	time_left = survive_time
 	store.purchased.connect(_on_purchased)
-	GameState.start_run({50: p50_target, 99: p99_target}, starting_coins, request_timeout)
+	GameState.start_run({50: p50_target, 99: p99_target}, starting_coins, request_timeout, coin_payout)
 	door.rate = 0.0
 	add_child(wiring)
 	wiring.attach(door)
@@ -195,6 +196,10 @@ func cost_goal(limit: int) -> Goal:
 	return Goal.new("Avg cost under %d/min" % limit, func() -> bool: return average_cost() <= limit, func() -> String: return "%d/min now" % average_cost(), 0.0, false)
 
 
+func coins_goal(target: int) -> Goal:
+	return Goal.new("Finish with %d coins" % target, func() -> bool: return GameState.coins >= target, func() -> String: return "%d/%d" % [GameState.coins, target], 0.0, false)
+
+
 ## returns the two metric bars shown on the wrist watch
 func watch_metrics() -> Array[Dictionary]:
 	return [
@@ -227,6 +232,19 @@ func watch_cost(limit: int) -> Dictionary:
 		"tick": 1.0 / WatchView.BAR_TOP,
 		"color": color,
 		"urgent": cost > limit,
+	}
+
+
+static func watch_coins(target: int) -> Dictionary:
+	var ratio := float(GameState.coins) / maxf(float(target), 1.0)
+	var color := PartVisuals.GREEN if ratio >= 1.0 else (PartVisuals.AMBER if ratio >= 0.6 else PartVisuals.RED)
+	return {
+		"label": "GOAL",
+		"text": "%d" % target,
+		"fill": clampf(ratio, 0.0, 1.0),
+		"tick": 1.0,
+		"color": color,
+		"urgent": false,
 	}
 
 
@@ -315,13 +333,15 @@ func balancer() -> LoadBalancer:
 
 func served() -> Array[Server]:
 	var found: Array[Server] = []
-	var front: Node3D = door.source
-	if front is Server:
-		found.append(front)
-	elif Wiring.fans_out(front):
-		for d in front.downstream:
-			if is_instance_valid(d) and d is Server and d.alive:
-				found.append(d)
+	var frontier: Array[Node3D] = [door.source] if is_instance_valid(door.source) else []
+	while not frontier.is_empty():
+		var node: Node3D = frontier.pop_front()
+		if node is Server and node.alive and node not in found:
+			found.append(node)
+		elif Wiring.fans_out(node):
+			for d in node.downstream:
+				if is_instance_valid(d):
+					frontier.append(d)
 	return found
 
 
@@ -343,6 +363,7 @@ func rewire() -> void:
 func _on_purchased(_item: ShopItem, thing: Node3D) -> void:
 	if not thing is Device:
 		return
+	thing.purchased = true
 	var spot := Placeable.new()
 	spot.on_wall = false
 	spot.half_width = 0.35

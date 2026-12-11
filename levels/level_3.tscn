@@ -37,7 +37,8 @@ starting_coins = 150
 next_level = "res://levels/level_4.tscn"
 p99_target = 7.0
 request_timeout = 10.0
-survive_time = 150.0
+coin_payout = 4
+survive_time = 90.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1779094550]
 environment = SubResource("Environment_3sk1a")

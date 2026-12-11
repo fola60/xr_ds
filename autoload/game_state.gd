@@ -20,6 +20,8 @@ const DEFAULT_SLA_TARGETS := {50: 1.0, 99: 2.5}
 const DEFAULT_TIMEOUT := 8.0
 var sla_targets := DEFAULT_SLA_TARGETS.duplicate()
 var request_timeout := DEFAULT_TIMEOUT
+var fast_pay := 10
+var mid_pay := 5
 var percentiles := {}
 var average_latency := 0.0
 
@@ -52,9 +54,11 @@ func _enter_tree() -> void:
 
 
 ## Resets everything for a fresh run. Levels call this when they load, including on restart.
-func start_run(targets := DEFAULT_SLA_TARGETS, starting_coins := 0, timeout := DEFAULT_TIMEOUT) -> void:
+func start_run(targets := DEFAULT_SLA_TARGETS, starting_coins := 0, timeout := DEFAULT_TIMEOUT, pay := 10) -> void:
 	sla_targets = fill_targets(targets)
 	request_timeout = timeout
+	fast_pay = pay
+	mid_pay = maxi(1, pay / 2)
 	for p in PERCENTILES:
 		percentiles[p] = 0.0
 	average_latency = 0.0
@@ -168,9 +172,9 @@ func _upset(amount: float) -> void:
 ## Faster requests pay more.
 func _pay_for(latency: float) -> int:
 	if latency <= sla_targets[50]:
-		return 10
+		return fast_pay
 	if latency <= sla_targets[99]:
-		return 5
+		return mid_pay
 	return 1
 
 

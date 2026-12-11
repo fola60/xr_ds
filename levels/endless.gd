@@ -16,12 +16,12 @@ const BURST_EVERY := 8.0
 const BURST_TIME := 3.0
 
 @export var start_rate := 1.5
-@export var calm_time := 30.0
-@export var min_calm := 20.0
-@export var ramp := 0.5
-@export var drift := 1.08
-@export var growth := 1.5
-@export var burst := 9.0
+@export var calm_time := 38.0
+@export var min_calm := 26.0
+@export var ramp := 0.25
+@export var drift := 1.04
+@export var growth := 0.9
+@export var burst := 6.5
 @export var downtime := 12.0
 @export var skew := 2.0
 
@@ -175,7 +175,7 @@ func _rate() -> float:
 	var bursting := fmod(_t, BURST_EVERY) < BURST_TIME
 	match _kind:
 		Kind.GROWTH:
-			return lerpf(base, peak, minf(1.0, _t / 15.0))
+			return lerpf(base, peak, minf(1.0, _t / 25.0))
 		Kind.SALE:
 			return peak if bursting else base
 		Kind.MIXED:
