@@ -177,9 +177,15 @@ func _cable(from: Node3D, to: Node3D) -> Cable:
 	return found
 
 
+func _size_scale() -> float:
+	var mb := float(payload.get("mem_mb", 0.0))
+	return 1.0 + clampf(mb / 250.0, 0.0, 2.0) * 0.7
+
+
 func _fit_inside(riding: bool) -> void:
 	var size: float = LOOKS.get(_look_key(), LOOKS["GET"]).size
-	$MeshInstance3D.scale = Vector3.ONE * (minf(1.0, Cable.RADIUS * 1.6 / size) if riding else 1.0)
+	var base := minf(1.0, Cable.RADIUS * 1.6 / size) if riding else 1.0
+	$MeshInstance3D.scale = Vector3.ONE * base * _size_scale()
 
 
 ## Moves one step toward a point; returns true on arrival.
@@ -210,6 +216,7 @@ func _apply_look() -> void:
 		_build_look(key)
 	$MeshInstance3D.mesh = _meshes[key]
 	$MeshInstance3D.material_override = _materials[key]
+	$MeshInstance3D.scale = Vector3.ONE * _size_scale()
 
 
 static func _build_look(key: String) -> void:

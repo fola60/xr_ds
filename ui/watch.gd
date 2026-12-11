@@ -5,11 +5,12 @@ extends Node3D
 const WRIST_HALF_WIDTH := 0.03
 const WRIST_HALF_DEPTH := 0.022
 const STRAP_WIDTH := 0.02
-const CASE_RADIUS := 0.023
-const CASE_HEIGHT := 0.008
-const SCREEN := 0.042
-const BACK_FROM_WRIST := 0.02
-const CONTROLLER_BACK := 0.08
+const CASE_RADIUS := 0.031
+const CASE_HEIGHT := 0.009
+const SCREEN := 0.058
+const BACK_FROM_WRIST := 0.025
+const CONTROLLER_BACK := 0.105
+const CONTROLLER_LIFT := 0.032
 const GRIP_TILT := PI / 4.0
 const WAKE := 0.7
 const SLEEP := 0.5
@@ -79,7 +80,7 @@ func _wrist() -> Variant:
 	if not controller.get_has_tracking_data():
 		return null
 	var grip := controller.global_basis.orthonormalized() * Basis(Vector3.RIGHT, GRIP_TILT)
-	return _frame(controller.global_position + grip.z * CONTROLLER_BACK, -grip.z, grip.x)
+	return _frame(controller.global_position + grip.z * CONTROLLER_BACK + grip.x * CONTROLLER_LIFT, -grip.z, grip.x)
 
 
 func _desktop(head: Node3D) -> Variant:

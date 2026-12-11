@@ -4,12 +4,14 @@ extends Holdable
 
 const SIZE := Vector3(0.1, 0.1, 0.14)
 const TAIL := Vector3(0, 0, 0.07)
+const REST_ALPHA := 0.25
 
 var wiring: Wiring
 var source: Node3D
 var target: Device
 
 var _material := StandardMaterial3D.new()
+var _pin_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -22,18 +24,24 @@ func _ready() -> void:
 	(shape.shape as BoxShape3D).size = SIZE
 	add_child(shape)
 	_material.roughness = 0.5
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_part(Vector3(0.09, 0.09, 0.1), Vector3(0, 0, 0.015), _material)
-	var pin := StandardMaterial3D.new()
-	pin.albedo_color = Color(0.85, 0.75, 0.4)
-	pin.metallic = 0.8
+	_pin_material.albedo_color = Color(0.85, 0.75, 0.4)
+	_pin_material.metallic = 0.8
+	_pin_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for x: float in [-0.02, 0.02]:
-		_part(Vector3(0.012, 0.012, 0.04), Vector3(x, 0, -0.055), pin)
+		_part(Vector3(0.012, 0.012, 0.04), Vector3(x, 0, -0.055), _pin_material)
 	set_color(Wiring.LOOSE)
 
 
 func set_color(color: Color) -> void:
-	if _material.albedo_color != color:
-		_material.albedo_color = color
+	var resting := target == null and holder == null
+	var alpha := REST_ALPHA if resting else 1.0
+	var next := Color(color.r, color.g, color.b, alpha)
+	if _material.albedo_color != next:
+		_material.albedo_color = next
+	if not is_equal_approx(_pin_material.albedo_color.a, alpha):
+		_pin_material.albedo_color.a = alpha
 
 
 func tail() -> Vector3:

@@ -8,6 +8,8 @@ const SLACK := 0.15
 const RADIUS := 0.04
 const SIDES := 12
 const SHELL := 0.6
+const REST_SHELL := 0.18
+const REST_WIRE := 0.22
 const GAP := 0.05
 const WIRE := 0.008
 const WIRE_SIDES := 6
@@ -31,6 +33,7 @@ var _still := 0
 var _shell := MultiMesh.new()
 var _wire := MultiMesh.new()
 var _material := StandardMaterial3D.new()
+var _wire_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -38,19 +41,23 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	_material.roughness = 0.55
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var wire_material := StandardMaterial3D.new()
-	wire_material.albedo_color = Color(0.22, 0.23, 0.25)
-	wire_material.roughness = 0.7
+	_wire_material.albedo_color = Color(0.22, 0.23, 0.25)
+	_wire_material.roughness = 0.7
+	_wire_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_layer(_shell, _tube(RADIUS, SIDES), _material, MAX_SEGMENTS)
-	_layer(_wire, _tube(WIRE, WIRE_SIDES), wire_material, MAX_SEGMENTS * SMOOTH)
+	_layer(_wire, _tube(WIRE, WIRE_SIDES), _wire_material, MAX_SEGMENTS * SMOOTH)
 
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(source) or not is_instance_valid(plug):
 		return
-	var color := Color(Wiring.color_of(plug), SHELL)
+	var resting := plug.target == null and plug.holder == null
+	var color := Color(Wiring.color_of(plug), REST_SHELL if resting else SHELL)
 	if _material.albedo_color != color:
 		_material.albedo_color = color
+	var wire_alpha := REST_WIRE if resting else 1.0
+	if not is_equal_approx(_wire_material.albedo_color.a, wire_alpha):
+		_wire_material.albedo_color.a = wire_alpha
 	var a := wiring.anchor(self)
 	var b := plug.tail()
 	var moved := a.distance_squared_to(_ends[0]) + b.distance_squared_to(_ends[1]) > SETTLED
