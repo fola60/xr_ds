@@ -10,7 +10,7 @@ var rig: Node3D
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_rig()
-	for child: Node in [FocusTracker.new(), Watch.new()]:
+	for child: Node in [Watch.new()]:
 		child.process_mode = Node.PROCESS_MODE_PAUSABLE
 		add_child(child)
 
