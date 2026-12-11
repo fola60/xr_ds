@@ -1,4 +1,5 @@
 extends XROrigin3D
+## sets up quest controllers and requests meta scene anchors for room layout
 
 const SCENE_ANCHOR := preload("res://player/scene_anchor.tscn")
 const SCENE_PERMISSION := "com.oculus.permission.USE_SCENE"

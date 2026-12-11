@@ -74,21 +74,26 @@ func _point(screen_pos: Vector2) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(screen_pos) * REACH)
 	query.collide_with_areas = true
 	var space := get_world_3d().direct_space_state
+	var exclude: Array[RID] = []
 	if get_tree().paused:
 		query.collision_mask = PressableSurface.MENU_LAYER
 	elif held == null:
 		query.collision_mask = PressableSurface.LAYER
-		var surface := space.intersect_ray(query)
-		if not surface.is_empty():
-			return surface
+		while true:
+			query.exclude = exclude
+			var surface := space.intersect_ray(query)
+			if surface.is_empty():
+				break
+			if surface.collider.catches(surface.position):
+				return surface
+			exclude.append(surface.rid)
 		query.collision_mask = 0xFFFFFFFF
-	var exclude: Array[RID] = []
 	if held:
 		exclude.append_array(held.exclusions())
 	while true:
 		query.exclude = exclude
 		var hit := space.intersect_ray(query)
-		if hit.is_empty() or not hit.collider is Request:
+		if hit.is_empty() or not (hit.collider is Request or hit.collider is PressableSurface and (held or not hit.collider.catches(hit.position))):
 			return hit
 		exclude.append(hit.rid)
 	return {}
