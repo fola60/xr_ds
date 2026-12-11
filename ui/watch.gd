@@ -1,5 +1,6 @@
 class_name Watch
 extends Node3D
+## mounts the pixel watch on the left wrist or desktop camera and wakes it when tilted toward the head
 
 const WRIST_HALF_WIDTH := 0.03
 const WRIST_HALF_DEPTH := 0.022

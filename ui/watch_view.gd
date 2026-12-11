@@ -1,5 +1,6 @@
 class_name WatchView
 extends Control
+## draws coins two level specific metric bars and the countdown clock on the watch face
 
 const GRID := 64
 const SCALE := 4
@@ -35,12 +36,18 @@ func _draw() -> void:
 	var left := 32 - floori((13 + _width(coins)) / 2.0)
 	_coin(left, 7)
 	_text(coins, left + 13, 10, PartVisuals.RED if GameState.coins < 0 else GOLD)
-	_row(50, 20)
-	_row(99, 36)
 	var level := get_tree().current_scene as Level
+	var metrics: Array[Dictionary] = level.watch_metrics() if level else [
+		Level.watch_latency("AVG", GameState.average_latency, GameState.sla_targets[50]),
+		Level.watch_latency("99%", GameState.percentiles[99], GameState.sla_targets[99]),
+	]
+	if metrics.size() >= 1:
+		_row(metrics[0], 20)
+	if metrics.size() >= 2:
+		_row(metrics[1], 36)
 	if level:
-		var time := LevelMenu.clock(level.time_left)
-		_text(time, 32 - floori(_width(time) / 2.0), 52, Color.WHITE)
+		var time := level.clock_text()
+		_text(time, 32 - floori(_width(time) / 2.0), 52, level.clock_color())
 
 
 static func status() -> Color:
@@ -50,24 +57,25 @@ static func status() -> Color:
 	return _color(worst)
 
 
-func _row(percentile: int, y: int) -> void:
-	_text("P%d" % percentile, BAR_LEFT + 1, y, LABEL)
-	var time := "%.1fs" % minf(GameState.percentiles[percentile], 99.9)
-	_text(time, BAR_LEFT + BAR_WIDTH - 1 - _width(time), y, Color.WHITE)
-	var value: float = GameState.percentiles[percentile]
-	var target: float = GameState.sla_targets[percentile]
-	var color := _color(value / target)
-	if value > target and GameState.failing[percentile] > 0.0:
-		var urgency: float = GameState.failing[percentile] / GameState.TUBE
+func _row(metric: Dictionary, y: int) -> void:
+	var label: String = metric.label
+	var value_text: String = metric.text
+	var color: Color = metric.color
+	_text(label, BAR_LEFT + 1, y, LABEL)
+	_text(value_text, BAR_LEFT + BAR_WIDTH - 1 - _width(value_text), y, Color.WHITE)
+	if metric.urgent:
+		var urgency: float = clampf(1.0 - GameState.happiness / (GameState.HAPPY / 2.0), 0.2, 1.0)
 		if fmod(Time.get_ticks_msec() / 1000.0, lerpf(0.6, 0.15, urgency)) < lerpf(0.3, 0.075, urgency):
 			color = TRACK
 	var top := y + 8
 	_rect(BAR_LEFT - 1, top - 1, BAR_WIDTH + 2, 7, INK)
 	_rect(BAR_LEFT, top, BAR_WIDTH, 5, TRACK)
-	var fill := roundi(BAR_WIDTH * minf(value / (target * BAR_TOP), 1.0))
+	var fill := roundi(BAR_WIDTH * clampf(float(metric.fill), 0.0, 1.0))
 	_rect(BAR_LEFT, top, fill, 5, color)
 	_rect(BAR_LEFT, top, fill, 1, color.lightened(0.45))
-	_rect(BAR_LEFT + roundi(BAR_WIDTH / BAR_TOP), top - 2, 1, 9, Color.WHITE)
+	var tick: float = metric.tick
+	if tick >= 0.0:
+		_rect(BAR_LEFT + roundi(BAR_WIDTH * clampf(tick, 0.0, 1.0)), top - 2, 1, 9, Color.WHITE)
 
 
 static func _color(ratio: float) -> Color:
