@@ -36,20 +36,45 @@ static func show_cpu(model: Node, cpu: CPUPart) -> void:
 		model.find_child("CoreLight%d" % (i + 1), true, false).visible = i < cpu.cores
 
 
-## Shows one RAM stick per GB in a server model.
-static func show_ram(model: Node, ram: RAMPart) -> void:
+## Shows the stick in each RAM slot of a server model, coloured by size.
+static func show_ram(model: Node, slots: Array) -> void:
 	for i in 4:
-		model.find_child("RamStick%d" % (i + 1), true, false).visible = i < ram.gb
+		var stick: Node3D = model.find_child("RamStick%d" % (i + 1), true, false)
+		var part: RAMPart = slots[i] if i < slots.size() else null
+		stick.visible = part != null
+		if part:
+			tint_ram(stick, part)
+
+
+## Colours a stick's heat spreader by its size, so 1, 2 and 4 GB sticks tell apart.
+static func tint_ram(stick: Node, part: RAMPart) -> void:
+	for mesh in stick.find_children("*Spreader*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_override = _ram_material(part.gb)
+
+
+static func ram_color(gb: int) -> Color:
+	return GREEN if gb <= 1 else (Color(0.3, 0.75, 1.0) if gb == 2 else Color(0.75, 0.45, 1.0))
+
+
+static func _ram_material(gb: int) -> StandardMaterial3D:
+	var key := Color(ram_color(gb), 0.99)
+	if key not in _leds:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = ram_color(gb).darkened(0.25)
+		mat.metallic = 0.6
+		mat.roughness = 0.4
+		_leds[key] = mat
+	return _leds[key]
 
 
 ## Sets a server model up as a base server for previews
 static func show_base_server(model: Node) -> void:
 	show_cpu(model, BASE_CPU)
-	show_ram(model, BASE_RAM)
+	show_ram(model, [BASE_RAM])
 
 
 ## Builds the model for a part: a CPU with its heatsink and lit core lights,
-## or one RAM stick per GB side by side.
+## or a RAM stick coloured by its size.
 static func part_model(part: ServerPart) -> Node3D:
 	var holder := Node3D.new()
 	if part is CPUPart:
@@ -59,8 +84,7 @@ static func part_model(part: ServerPart) -> Node3D:
 		for i in 2:
 			(model.find_child("CoreLight%d" % (i + 1), true, false) as MeshInstance3D).material_override = led(GREEN)
 	elif part is RAMPart:
-		for i in part.gb:
-			var stick := RAM_MODEL.instantiate()
-			stick.position.x = (i - (part.gb - 1) / 2.0) * 0.03
-			holder.add_child(stick)
+		var stick := RAM_MODEL.instantiate()
+		holder.add_child(stick)
+		tint_ram(stick, part)
 	return holder

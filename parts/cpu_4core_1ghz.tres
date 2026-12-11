@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CPUPart" format=3]
+
+[ext_resource type="Script" uid="uid://6a0drdfur456" path="res://parts/cpu_part.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cores = 4
+display_name = "4-core CPU"
+price = 1200
+upkeep = 300

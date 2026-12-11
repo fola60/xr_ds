@@ -1,5 +1,5 @@
 class_name RAMPart
 extends ServerPart
-## More memory means a longer queue before requests are dropped (not faster processing).
+## More memory holds more users' data, answered without a trip to the database.
 
 @export var gb := 1

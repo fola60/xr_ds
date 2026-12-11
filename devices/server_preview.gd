@@ -1,9 +1,10 @@
 class_name ServerPreview
 extends Node3D
+## renders ghost meshes glow highlights and a capacity delta badge when hovering a part card over a server
 
 const CPU_GLOW := Vector3(0.08, 0.055, 0.08)
-const RAM_GLOW := Vector3(0.08, 0.045, 0.12)
-const BADGE_HEIGHT := -0.1
+const RAM_GLOW := Vector3(0.025, 0.045, 0.12)
+const BADGE_HEIGHT := 0.2
 
 static var _ghost_mat: StandardMaterial3D
 static var _old_mat: StandardMaterial3D
@@ -54,26 +55,24 @@ func show_part(next: ServerPart, accepted: bool) -> void:
 		_glow_at(_find(model, "Cpu").global_position, CPU_GLOW)
 		_badge_view.show_change(&"cpu", Server.capacity_of(_server.cpu), Server.capacity_of(part as CPUPart), ok)
 	elif part is RAMPart:
-		var middle := (_find(model, "RamSlot1").global_position + _find(model, "RamSlot4").global_position) / 2.0
-		_glow_at(middle, RAM_GLOW)
-		_badge_view.show_change(&"ram", _server.ram.gb * Server.QUEUE_PER_GB, (part as RAMPart).gb * Server.QUEUE_PER_GB, ok)
+		_glow_at(_find(model, "RamSlot%d" % (_server.ram_target() + 1)).global_position, RAM_GLOW)
+		_badge_view.show_change(&"ram", _server.data_capacity(), floori(_gb_after(part as RAMPart) * Server.MB_PER_GB / Server.RECORD_MB), ok)
 
 
 func clear() -> void:
 	part = null
 	visible = false
 	set_process(false)
-	_unmark()
+	unmark()
 
 
 func decorate(model: Node3D) -> void:
-	_unmark()
 	if part == null or not ok:
 		return
 	if part is CPUPart:
 		_decorate_cpu(model, _server.cpu, part as CPUPart)
 	elif part is RAMPart:
-		_decorate_ram(model, _server.ram, part as RAMPart)
+		_decorate_ram(model, part as RAMPart)
 
 
 func _decorate_cpu(model: Node3D, old: CPUPart, new: CPUPart) -> void:
@@ -92,25 +91,18 @@ func _decorate_cpu(model: Node3D, old: CPUPart, new: CPUPart) -> void:
 			_mark(light)
 
 
-func _decorate_ram(model: Node3D, old: RAMPart, new: RAMPart) -> void:
-	for i in 4:
-		var stick := _find(model, "RamStick%d" % (i + 1))
-		if i < old.gb:
-			_mark_tree(stick)
-		elif i < new.gb:
-			stick.visible = true
-			_ghost_tree(stick)
-	var old_slots := old.gb * Server.QUEUE_PER_GB
-	var new_slots := new.gb * Server.QUEUE_PER_GB
-	for i in maxi(old_slots, new_slots):
-		var led: MeshInstance3D = _find(model, "QueueLed%d" % (i + 1))
-		if led == null:
-			break
-		if i >= old_slots:
-			led.visible = true
-			led.material_override = _ghost()
-		elif i >= new_slots:
-			_mark(led)
+func _gb_after(new: RAMPart) -> int:
+	var out: RAMPart = _server.ram_slots[_server.ram_target()]
+	return _server.memory_gb() - (out.gb if out else 0) + new.gb
+
+
+func _decorate_ram(model: Node3D, new: RAMPart) -> void:
+	var stick := _find(model, "RamStick%d" % (_server.ram_target() + 1))
+	if _server.ram_slots[_server.ram_target()]:
+		_mark_tree(stick)
+	else:
+		stick.visible = true
+		_ghost_tree(stick)
 
 
 func _glow_at(point: Vector3, box: Vector3) -> void:
@@ -142,7 +134,7 @@ func _ghost_tree(node: Node) -> void:
 		_ghosted.append(mesh)
 
 
-func _unmark() -> void:
+func unmark() -> void:
 	for mesh in _marked:
 		if is_instance_valid(mesh):
 			mesh.material_overlay = null

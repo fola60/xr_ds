@@ -7,4 +7,4 @@ script = ExtResource("1")
 clock_ghz = 2.0
 display_name = "1-core CPU, 2 GHz"
 price = 150
-upkeep = 5
+upkeep = 60

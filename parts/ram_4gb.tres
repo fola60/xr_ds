@@ -7,4 +7,4 @@ script = ExtResource("1")
 gb = 4
 display_name = "4 GB RAM"
 price = 200
-upkeep = 8
+upkeep = 60
