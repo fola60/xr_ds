@@ -6,7 +6,7 @@ metallic = 0.5
 roughness = 0.5
 
 [sub_resource type="BoxMesh" id="Box_1"]
-size = Vector3(0.2670, 0.0670, 0.2000)
+size = Vector3(0.3600, 0.0670, 0.2000)
 
 [sub_resource type="StandardMaterial3D" id="Mat_2"]
 albedo_color = Color(0.27, 0.28, 0.31, 1)
@@ -14,7 +14,7 @@ metallic = 0.4
 roughness = 0.5
 
 [sub_resource type="BoxMesh" id="Box_2"]
-size = Vector3(0.2670, 0.0670, 0.0133)
+size = Vector3(0.3600, 0.0670, 0.0133)
 
 [sub_resource type="StandardMaterial3D" id="Mat_3"]
 albedo_color = Color(0.6, 0.62, 0.66, 1)
@@ -25,13 +25,13 @@ roughness = 0.5
 size = Vector3(0.0120, 0.0402, 0.0120)
 
 [sub_resource type="StandardMaterial3D" id="Mat_4"]
-albedo_color = Color(0.35, 0.9, 0.55, 1)
+albedo_color = Color(0.3, 0.9, 0.85, 1)
 emission_enabled = true
-emission = Color(0.35, 0.9, 0.55, 1)
+emission = Color(0.3, 0.9, 0.85, 1)
 emission_energy_multiplier = 1.5
 
 [sub_resource type="BoxMesh" id="Box_4"]
-size = Vector3(0.2530, 0.0067, 0.0020)
+size = Vector3(0.3460, 0.0067, 0.0020)
 
 [sub_resource type="StandardMaterial3D" id="Mat_5"]
 albedo_color = Color(0.35, 1.0, 0.5, 1)
@@ -48,9 +48,12 @@ metallic = 0.0
 roughness = 1.0
 
 [sub_resource type="BoxMesh" id="Box_6"]
-size = Vector3(0.0060, 0.0300, 0.0040)
+size = Vector3(0.0140, 0.0120, 0.0040)
 
-[node name="GatewayModel" type="Node3D"]
+[sub_resource type="BoxMesh" id="Box_post"]
+size = Vector3(0.0100, 0.2600, 0.0100)
+
+[node name="MessageQueueModel" type="Node3D"]
 
 [node name="Case" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.0335, 0.0000)
@@ -63,12 +66,12 @@ mesh = SubResource("Box_2")
 surface_material_override/0 = SubResource("Mat_2")
 
 [node name="HandleL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1395, 0.0335, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1740, 0.0335, 0.1143)
 mesh = SubResource("Box_3")
 surface_material_override/0 = SubResource("Mat_3")
 
 [node name="HandleR" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1395, 0.0335, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1740, 0.0335, 0.1143)
 mesh = SubResource("Box_3")
 surface_material_override/0 = SubResource("Mat_3")
 
@@ -78,41 +81,86 @@ mesh = SubResource("Box_4")
 surface_material_override/0 = SubResource("Mat_4")
 
 [node name="StatusLed" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0985, 0.0335, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0650, 0.0335, 0.1143)
 mesh = SubResource("Box_5")
 surface_material_override/0 = SubResource("Mat_5")
 
 [node name="Slot1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0900, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0700, 0.0320, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
 
 [node name="Slot2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0740, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0480, 0.0320, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
 
 [node name="Slot3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0580, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0260, 0.0320, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
 
 [node name="Slot4" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0420, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0040, 0.0320, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
 
 [node name="Slot5" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0260, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0180, 0.0320, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
 
 [node name="Slot6" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0100, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0400, 0.0320, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
 
 [node name="Slot7" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0060, 0.0295, 0.1143)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0700, 0.0150, 0.1143)
 mesh = SubResource("Box_6")
 surface_material_override/0 = SubResource("Mat_6")
+
+[node name="Slot8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0480, 0.0150, 0.1143)
+mesh = SubResource("Box_6")
+surface_material_override/0 = SubResource("Mat_6")
+
+[node name="Slot9" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0260, 0.0150, 0.1143)
+mesh = SubResource("Box_6")
+surface_material_override/0 = SubResource("Mat_6")
+
+[node name="Slot10" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0040, 0.0150, 0.1143)
+mesh = SubResource("Box_6")
+surface_material_override/0 = SubResource("Mat_6")
+
+[node name="Slot11" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0180, 0.0150, 0.1143)
+mesh = SubResource("Box_6")
+surface_material_override/0 = SubResource("Mat_6")
+
+[node name="Slot12" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0400, 0.0150, 0.1143)
+mesh = SubResource("Box_6")
+surface_material_override/0 = SubResource("Mat_6")
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1750, 0.1970, -0.0900)
+mesh = SubResource("Box_post")
+surface_material_override/0 = SubResource("Mat_3")
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1750, 0.1970, -0.0900)
+mesh = SubResource("Box_post")
+surface_material_override/0 = SubResource("Mat_3")
+
+[node name="Post3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1750, 0.1970, 0.0900)
+mesh = SubResource("Box_post")
+surface_material_override/0 = SubResource("Mat_3")
+
+[node name="Post4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1750, 0.1970, 0.0900)
+mesh = SubResource("Box_post")
+surface_material_override/0 = SubResource("Mat_3")

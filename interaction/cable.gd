@@ -1,5 +1,6 @@
 class_name Cable
 extends Node3D
+## simulates a sagging rope between a source anchor and plug and renders its shell and wire meshes
 
 const SEGMENT := 0.3
 const MAX_SEGMENTS := 20
@@ -47,7 +48,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(source) or not is_instance_valid(plug):
 		return
-	var color := Color(Wiring.LINKED if plug.target else Wiring.LOOSE, SHELL)
+	var color := Color(Wiring.color_of(plug), SHELL)
 	if _material.albedo_color != color:
 		_material.albedo_color = color
 	var a := wiring.anchor(self)

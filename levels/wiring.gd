@@ -1,9 +1,11 @@
 class_name Wiring
 extends Node3D
+## manages directed plugs sockets and cables between the user door and devices
 
 const LINKED := Color(0.62, 0.64, 0.68)
 const VALID := Color(0.4, 1.0, 0.5)
 const LOOSE := Color(0.42, 0.44, 0.47)
+const INTERNET := Color(0.95, 0.55, 0.2) ## Cables coming in from the internet.
 const DOOR_ANCHOR := Vector3(0, 0.03, 0.3)
 const LB_CABLES := 6
 const PLUG_GAP := 0.07
@@ -21,6 +23,13 @@ func _enter_tree() -> void:
 	add_to_group(&"wiring")
 
 
+## A plug's cable colour: orange from the internet, grey elsewhere, darker while unplugged.
+static func color_of(plug: Plug) -> Color:
+	if plug.source is UserDoor:
+		return INTERNET if plug.target else INTERNET.darkened(0.35)
+	return LINKED if plug.target else LOOSE
+
+
 func cable_between(from: Node3D, to: Node3D) -> Cable:
 	for c in _cables:
 		if c.source == from and is_instance_valid(c.plug) and c.plug.target == to:
@@ -29,22 +38,21 @@ func cable_between(from: Node3D, to: Node3D) -> Cable:
 
 
 func attach(node: Node3D) -> void:
-	if node is Server or node is LoadBalancer or node is Gateway or node is Database or node is Cache:
+	if node is Server or node is LoadBalancer or node is Database or node is Cache or node is MessageQueue:
 		var socket := Socket.new()
 		socket.wiring = self
 		node.add_child(socket)
 		socket.fit(box(node))
 		_sockets.append(socket)
-	if node is UserDoor or node is LoadBalancer or node is Gateway or node is Server or node is Cache:
+	if node is UserDoor or node is LoadBalancer or node is Server or node is Cache or node is MessageQueue:
 		_sources.append(node)
 
 
+## checks allowed directed connections between device types
 static func can_link(from: Node3D, to: Node3D) -> bool:
 	if from is UserDoor:
-		return to is Server or to is LoadBalancer or to is Gateway
-	if from is Gateway:
-		return to is Server or to is LoadBalancer
-	if from is LoadBalancer:
+		return to is Server or to is LoadBalancer or to is MessageQueue
+	if from is LoadBalancer or from is MessageQueue:
 		return to is Server
 	if from is Server:
 		return to is Database or to is Cache
@@ -53,11 +61,15 @@ static func can_link(from: Node3D, to: Node3D) -> bool:
 	return false
 
 
+static func fans_out(from: Node3D) -> bool:
+	return from is LoadBalancer or from is MessageQueue
+
+
 func can_plug(plug: Plug, to: Device) -> bool:
 	var from := plug.source
 	if not is_instance_valid(from) or from == to or not can_link(from, to):
 		return false
-	return not (from is LoadBalancer and to in from.downstream)
+	return not (fans_out(from) and to in from.downstream)
 
 
 func socket_near(plug: Plug, point: Vector3) -> Socket:
@@ -78,7 +90,7 @@ func plug_in(plug: Plug, to: Device) -> void:
 	if from is UserDoor:
 		from.source = to
 	else:
-		if not from is LoadBalancer:
+		if not fans_out(from):
 			for d in from.downstream.duplicate():
 				if can_link(from, d):
 					from.disconnect_from(d)
@@ -142,7 +154,9 @@ func _physics_process(delta: float) -> void:
 	for i in range(_sources.size() - 1, -1, -1):
 		if not is_instance_valid(_sources[i]) or _sources[i].is_queued_for_deletion():
 			_sources.remove_at(i)
-	_sockets = _sockets.filter(func(s: Socket) -> bool: return is_instance_valid(s) and not s.is_queued_for_deletion())
+	for i in range(_sockets.size() - 1, -1, -1):
+		if not is_instance_valid(_sockets[i]) or _sockets[i].is_queued_for_deletion():
+			_sockets.remove_at(i)
 	for c in _cables.duplicate():
 		if not c.source in _sources:
 			_remove(c)
@@ -152,7 +166,7 @@ func _physics_process(delta: float) -> void:
 	var held: Array[Plug] = []
 	for c in _cables:
 		var plug := c.plug
-		plug.set_color(LINKED if plug.target else LOOSE)
+		plug.set_color(color_of(plug))
 		if plug.target:
 			var list: Array = into.get(plug.target, [])
 			list.append(plug)
@@ -168,6 +182,7 @@ func _physics_process(delta: float) -> void:
 		s.hint(held.any(func(p: Plug) -> bool: return can_plug(p, s.device)))
 
 
+## syncs live cables with downstream links and keeps one loose plug ready
 func _sync(from: Node3D) -> void:
 	var wanted := links(from)
 	var mine := _cables.filter(func(c: Cable) -> bool: return c.source == from)
@@ -189,7 +204,7 @@ func _sync(from: Node3D) -> void:
 		cable.plug.target = to
 		cable.plug.freeze = true
 	var spare := 0
-	if from is LoadBalancer:
+	if fans_out(from):
 		spare = 1 if wanted.size() < LB_CABLES else 0
 	elif wanted.is_empty():
 		spare = 1
@@ -267,6 +282,7 @@ func _plugged_into(to: Device) -> Array[Plug]:
 	return found
 
 
+## computes the model bounding box excluding ui quads sockets and top level nodes
 func _measure(device: Node3D) -> AABB:
 	var inverse := device.global_transform.affine_inverse()
 	var found := false

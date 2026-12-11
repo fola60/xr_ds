@@ -1,5 +1,6 @@
 class_name DeviceGrip
 extends Holdable
+## wraps a placed device body so the player can grab and reposition it onto tables or the floor
 
 const LAYER := 1 << 17
 const HOLD_SIZE := 0.2

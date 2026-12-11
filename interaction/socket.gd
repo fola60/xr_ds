@@ -1,5 +1,6 @@
 class_name Socket
 extends DropTarget
+## drop target around a device that glows green when a compatible plug is held or aimed at it
 
 const LAYER := 1 << 18
 const GROW := 0.04
@@ -56,7 +57,9 @@ func accept(item: Holdable) -> void:
 func distance_to(point: Vector3) -> float:
 	var t := _shape.global_transform
 	var half := (_shape.shape as BoxShape3D).size / 2.0
-	return point.distance_to(t * (t.affine_inverse() * point).clamp(-half, half))
+	var local := t.affine_inverse() * point
+	local.y = minf(local.y, half.y)
+	return (t * local).distance_to(t * local.clamp(-half, half))
 
 
 func hint(on: bool) -> void:

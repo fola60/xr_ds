@@ -1,5 +1,6 @@
 class_name Plug
 extends Holdable
+## grabbable cable connector that unplugs on grab and snaps into a nearby valid socket on release
 
 const SIZE := Vector3(0.1, 0.1, 0.14)
 const TAIL := Vector3(0, 0, 0.07)

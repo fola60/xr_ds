@@ -1,5 +1,6 @@
 class_name Holder
 extends Node3D
+## base hand holder that grabs holdables flies them into hand and previews drop targets
 
 const FLY_TIME := 0.2
 const NEAR := 0.15
