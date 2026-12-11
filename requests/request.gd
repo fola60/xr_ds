@@ -4,8 +4,7 @@ extends Area3D
 ## Requests are arrows gliding along the floor; when a server finishes one it becomes a ball
 ## that floats back the way it came (through every device it passed) to where it appeared.
 ##
-## Blue is GET, orange is POST. Size shows which way the data goes:
-## a GET is small going in and large coming back; a POST is large going in, a small ack back.
+## Blue is GET, orange is POST.
 ## A failed request comes back as a red jagged ball.
 
 signal response_returned(payload: Dictionary) ## Reached its origin; the round trip is complete.
@@ -14,13 +13,11 @@ const KEY_COUNT := 100 ## How many different keys (users) exist.
 const LIFT := 0.3
 
 const LOOKS := {
-	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.053, "shape": "arrow"},
-	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.087, "shape": "arrow"},
+	"GET": {"color": Color(0.3, 0.65, 1.0), "size": 0.06, "shape": "arrow"},
+	"POST": {"color": Color(1.0, 0.55, 0.15), "size": 0.06, "shape": "arrow"},
 	"GET_response": {"color": Color(0.6, 0.85, 1.0), "size": 0.087, "shape": "ball"},
 	"POST_response": {"color": Color(1.0, 0.8, 0.5), "size": 0.04, "shape": "ball"},
 	"error_response": {"color": Color(1.0, 0.15, 0.15), "size": 0.073, "shape": "jagged"},
-	"retry": {"color": Color(0.75, 0.4, 1.0), "size": 0.06, "shape": "arrow"},
-	"rejected_response": {"color": Color(0.55, 0.55, 0.6), "size": 0.04, "shape": "ball"},
 }
 
 static var _meshes := {} ## Built once per look and shared by every request.
@@ -41,6 +38,7 @@ var _ride_at := 0.0
 var _ride_back := false
 var _waiting := false
 var _wait_at := Vector3.ZERO
+var _wait_high := false
 
 
 func _ready() -> void:
@@ -54,12 +52,14 @@ func _process(delta: float) -> void:
 		_process_response(delta)
 		return
 	if _waiting:
-		_move_toward(_wait_at, delta)
+		_move_toward(_wait_at, delta, _wait_high)
 		return
 	if not is_instance_valid(target):
 		queue_free()
 		return
-	if _travel(hops.back() if not hops.is_empty() else get_parent(), target, target.entry_point(self), delta):
+	var raw_prev: Variant = hops.back() if not hops.is_empty() else get_parent()
+	var prev: Node3D = raw_prev if is_instance_valid(raw_prev) else null
+	if _travel(prev, target, target.entry_point(self), delta):
 		# Latency starts when the request first reaches a device (the source), not when it
 		# appears: how far it fell isn't something the player can fix.
 		if not payload.has("sent_at"):
@@ -76,10 +76,11 @@ func park() -> void:
 	set_process(false)
 
 
-func wait_at(point: Vector3) -> void:
+func wait_at(point: Vector3, high := false) -> void:
 	resume()
 	_waiting = true
 	_wait_at = point
+	_wait_high = high
 
 
 ## Shows it and lets it move again after waiting in a queue.
@@ -89,14 +90,19 @@ func resume() -> void:
 	set_process(true)
 
 
+## Whether this request has waited longer than the client timeout.
+func is_expired() -> bool:
+	if payload.get("background", false) or not payload.has("sent_at") or payload.has("finished_at"):
+		return false
+	return _now() - float(payload["sent_at"]) - float(payload.get("travel", 0.0)) > GameState.request_timeout
+
+
 ## Turns it into the response and starts it back along the path it came.
 ## An error response means the request failed
-func reject() -> void:
-	payload["rejected"] = true
-	respond()
-
-
 func respond(error := false) -> void:
+	if not error and is_expired():
+		error = true
+		GameState.note(["Requests timed out", "Answers took longer than %ds. Reduce queueing or add capacity." % roundi(GameState.request_timeout)])
 	if error:
 		payload["error"] = true
 	is_response = true
@@ -114,7 +120,8 @@ func _process_response(delta: float) -> void:
 		_return_path.pop_front() # A device on the way back was sold; skip it.
 	var destination := origin if _return_path.is_empty() else _return_path[0].global_position
 	var toward: Node3D = get_parent() if _return_path.is_empty() else _return_path[0]
-	if not _travel(_back_from, toward, destination, delta):
+	var from: Node3D = _back_from if is_instance_valid(_back_from) else null
+	if not _travel(from, toward, destination, delta):
 		return
 	_back_from = toward
 	if _return_path.is_empty():
@@ -176,14 +183,15 @@ func _fit_inside(riding: bool) -> void:
 
 
 ## Moves one step toward a point; returns true on arrival.
-func _move_toward(point: Vector3, delta: float) -> bool:
-	point.y = origin.y + (LIFT if is_response else 0.0)
+func _move_toward(point: Vector3, delta: float, high := false) -> bool:
+	if not high:
+		point.y = origin.y + (LIFT if is_response else 0.0)
 	var to := point - global_position
 	var step := speed * delta
 	if to.length() <= step:
 		global_position = point
 		return true
-	if not is_response:
+	if not is_response and Vector2(to.x, to.z).length() > 0.01:
 		look_at(point)
 	global_position += to.normalized() * step
 	return false
@@ -193,10 +201,6 @@ func _look_key() -> String:
 	var key: String = payload.get("type", "GET") + ("_response" if is_response else "")
 	if payload.get("error", false):
 		key = "error_response"
-	elif payload.get("rejected", false):
-		key = "rejected_response"
-	elif payload.get("attempt", 0) > 0 and not is_response:
-		key = "retry"
 	return key
 
 

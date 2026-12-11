@@ -1,4 +1,5 @@
 extends Node
+## Unified menu, restart, and recenter input bridge for Quest controllers (B/Y, Menu) and desktop keys (R, Esc).
 
 signal restart_requested
 signal menu_requested

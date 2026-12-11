@@ -1,4 +1,5 @@
 extends Node
+## Detects OpenXR + Meta passthrough at startup and configures transparent background when available.
 
 var is_xr := false
 var passthrough := false

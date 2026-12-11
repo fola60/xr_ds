@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://cmfv2rwfv6lid" path="res://requests/user_door.gd" id="1_door"]
+[ext_resource type="Script" path="res://ui/pixel_label_3d.gd" id="2_label"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_post"]
 size = Vector3(0.027, 0.4, 0.027)
@@ -43,10 +44,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 mesh = SubResource("QuadMesh_portal")
 surface_material_override/0 = SubResource("Mat_portal")
 
-[node name="Label3D" type="Label3D" parent="."]
+[node name="Label3D" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
-pixel_size = 0.0025
-billboard = 1
-font_size = 32
-outline_size = 8
-text = "Users"
+script = ExtResource("2_label")
+text = "Internet"
+cell_size = 0.0045
+text_scale = 2
+billboard = true
